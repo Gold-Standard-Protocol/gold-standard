@@ -37,6 +37,20 @@ test.describe.serial('vault with XAUT', () => {
 		expect(before - (await balanceOf(env['VITE_XAUT_ADDRESS']))).toBe(parseUnits('2', 6));
 	});
 
+	test('an explanation on the position card opens right above its question mark', async ({ page }) => {
+		// The card sits inside an animated wrapper whose transform used to become what the
+		// bubble's fixed position measured from, so it opened far from the "?".
+		const trigger = page.getByRole('button', { name: 'About Collateral' });
+		await trigger.scrollIntoViewIfNeeded();
+		await trigger.hover();
+		const bubble = page.getByRole('tooltip');
+		await expect(bubble).toBeVisible();
+		const [mark, box] = [await trigger.boundingBox(), await bubble.boundingBox()];
+		if (!mark || !box) throw new Error('the question mark or its bubble has no box');
+		expect(Math.abs(box.x + box.width / 2 - (mark.x + mark.width / 2))).toBeLessThanOrEqual(1);
+		expect(Math.abs(mark.y - (box.y + box.height) - 8)).toBeLessThanOrEqual(1);
+	});
+
 	test('mints 1000 GSUSD against it', async ({ page }) => {
 		const before = await balanceOf(env['VITE_GUSD_ADDRESS']);
 		await page.getByRole('tab', { name: 'Mint' }).click();

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface InfoTipProps {
   children: ReactNode;
@@ -15,7 +16,9 @@ const GAP = 8;
  * Explanatory tooltip on a 16px "?" with a 44px hit area. The bubble is rendered only
  * while open and positioned against the viewport, so it never adds width to the page
  * (a hidden absolute bubble near the right edge used to give phones a sideways scroll)
- * and never runs off screen. Opens on hover, focus or tap; Escape closes it.
+ * and never runs off screen. It is rendered into the body: inside the page, an ancestor
+ * with a transform or a filter becomes what `fixed` measures from, and the bubble landed
+ * away from its "?". Opens on hover, focus or tap; Escape closes it.
  */
 export function InfoTip({ children, label = 'More information', className }: InfoTipProps) {
   const [open, setOpen] = useState(false);
@@ -76,16 +79,18 @@ export function InfoTip({ children, label = 'More information', className }: Inf
       >
         ?
       </button>
-      {open && (
-        <span
-          id={id}
-          role="tooltip"
-          style={style}
-          className="z-50 rounded-lg border border-border bg-popover p-2.5 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-popover-foreground shadow-lift"
-        >
-          {children}
-        </span>
-      )}
+      {open &&
+        createPortal(
+          <span
+            id={id}
+            role="tooltip"
+            style={style ?? { position: 'fixed', visibility: 'hidden' }}
+            className="pointer-events-none z-50 rounded-lg border border-border bg-popover p-2.5 text-left text-xs font-normal normal-case leading-relaxed tracking-normal text-popover-foreground shadow-lift"
+          >
+            {children}
+          </span>,
+          document.body
+        )}
     </span>
   );
 }
