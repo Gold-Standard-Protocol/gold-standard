@@ -769,6 +769,7 @@ Record the commit and the CID together in the release notes. The builds publishe
 | 2026-11-27 | `54a5f731236409bc03f80de7c4295059c8b0ab96` | `54a5f73123` | `bafybeihhjqp5ejjxd4rcnrv7cx5zgdm3qauvcorzt6wwq2gkofjmafruf4` |
 | 2026-11-28 | `d6383c55b49a6f222f334a0a9bb233a493e2e212` | `d6383c55b4` | `bafybeif4caccbuehujczf5lbef7az7xafsrttobkeyvthtdzi2m4p4fomm` |
 | 2026-11-29 | `db2b918846bb4a01537dabbe110dd7bdbb187611` | `db2b918846` | `bafybeihqcyx3t6ak72xvlsgicajhr5cxcnrqbzu7ql252fucdwvhn6xqse` |
+| 2026-11-30 | `cc3203cafe423bb9be50db3f934c4ce70c7b63b1` | `cc3203cafe` | `bafybeifnglmvhb25ifwsi43osd5meapcjf7qdbr4v2m6jyuftshumsgfru` |
 
 The ENS record names the latest once the owner wallet has set it; read the record to see which build the name serves. The build expects to sit at
 an origin root, which an ENS gateway or the mirror provides. It does not work under a path
@@ -1291,6 +1292,9 @@ cd /srv/gsusd/src && npx nx build watcher
 | `WATCHER_VAULT_OWNERS` | Vault owners whose collateral ratio is watched, comma separated: the operations Safe |
 | `WATCHER_VAULT_RATIO_FLOOR` | Optional, default `1250000` (125%). A page below it |
 | `WATCHER_RESERVE_COVERAGE_FLOOR` | Optional, default `50000` (5% of circulating GSUSD). A note below it |
+| `WATCHER_MARKET_POOL` | Optional. The GSUSD pool on Uniswap v3, `0xf153226e4e7C5e2E269Bd2668509cfcC6b003c99`. With it set the watcher reads the pool price every pass and sends a note when the room left before the price leaves the liquidity range falls below the floor; without it that check is off |
+| `WATCHER_MARKET_RANGE_LOW`, `WATCHER_MARKET_RANGE_HIGH` | Optional, default `990000` and `1010000`: the range of the project's position, in millionths of a dollar. Change them when the position is recentred |
+| `WATCHER_MARKET_ROOM_FLOOR` | Optional, default `400000` (40% of the way from an edge to the middle, a price beyond 0.994 or 1.006, where a position in that range is about 80/20 one-sided) |
 | `WATCHER_REPEAT_SECONDS` | Optional, default `21600`. How often a threshold that stays crossed is repeated |
 | `WATCHER_POLL_SECONDS` | Optional, default `60` |
 | `WATCHER_HEARTBEAT_URL` | Optional. The https ping URL of a second hosted dead-man check, period 1 minute, grace 10 minutes. Pinged after every pass that read the chain and delivered everything it had to. Treat it as a secret |

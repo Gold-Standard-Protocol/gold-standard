@@ -21,7 +21,32 @@ describe('parseWatcherConfig', () => {
       reserveCoverageFloor: 50_000n,
       repeatSeconds: 21_600,
       heartbeatUrl: undefined,
+      marketPool: undefined,
     });
+  });
+
+  it('watches a market pool when one is named, with the launch range unless told otherwise', () => {
+    const pool = '0xf153226e4e7c5e2e269bd2668509cfcc6b003c99';
+    expect(parseWatcherConfig({ ...base, WATCHER_MARKET_POOL: pool }).marketPool).toEqual({
+      address: '0xf153226e4e7C5e2E269Bd2668509cfcC6b003c99',
+      rangeLow: 990_000n,
+      rangeHigh: 1_010_000n,
+      roomFloor: 400_000n,
+    });
+    const moved = parseWatcherConfig({
+      ...base,
+      WATCHER_MARKET_POOL: pool,
+      WATCHER_MARKET_RANGE_LOW: '995000',
+      WATCHER_MARKET_RANGE_HIGH: '1005000',
+      WATCHER_MARKET_ROOM_FLOOR: '250000',
+    }).marketPool;
+    expect(moved).toMatchObject({ rangeLow: 995_000n, rangeHigh: 1_005_000n, roomFloor: 250_000n });
+  });
+
+  it('refuses a market pool that is no address, a range without width and a floor above the whole', () => {
+    expect(() => parseWatcherConfig({ ...base, WATCHER_MARKET_POOL: '0x1234' })).toThrow('WATCHER_MARKET_POOL');
+    expect(() => parseWatcherConfig({ ...base, WATCHER_MARKET_RANGE_LOW: '1010000' })).toThrow('WATCHER_MARKET_RANGE_HIGH must be above');
+    expect(() => parseWatcherConfig({ ...base, WATCHER_MARKET_ROOM_FLOOR: '1000001' })).toThrow('WATCHER_MARKET_ROOM_FLOOR');
   });
 
   it('checksums the vault owners and refuses one that is no address', () => {

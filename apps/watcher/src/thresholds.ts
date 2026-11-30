@@ -19,6 +19,8 @@ export interface ThresholdCheck {
   /** Parts per million. */
   floor: bigint;
   read: () => Promise<bigint>;
+  /** More about the reading just taken, added to a message that reports it. */
+  detail?: () => string | undefined;
 }
 
 export interface ThresholdOutcome {
@@ -75,7 +77,8 @@ export const evaluateThreshold = async (
     return { state: { ...before, failures }, deliveryFailed: false };
   }
 
-  const reading = `${formatPpm(value)} (${value})`;
+  const detail = check.detail?.();
+  const reading = `${formatPpm(value)} (${value})${detail === undefined ? '' : `, ${detail}`}`;
   if (value < check.floor) {
     if (before.breached && !due) return { state: { ...before, unreadable: false, failures: 0 }, deliveryFailed: false };
     return deliver(

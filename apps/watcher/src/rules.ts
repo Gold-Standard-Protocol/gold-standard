@@ -100,11 +100,12 @@ export const EVENT_RULES: readonly EventRule[] = [
   { id: 14, severity: 'note', contracts: ['oracle'], events: ['TokenUnfrozen', 'FeedUpdated', 'AnchorFeedUpdated'], meaning: 'Oracle configuration changed.' },
 ];
 
-/** Ids of the three threshold rules, numbered after the event rules. */
+/** Ids of the four threshold rules, numbered after the event rules. Rule 18 runs only when a market pool is configured. */
 export const VAULT_RATIO_RULE_ID = 15;
 export const RESERVE_COVERAGE_RULE_ID = 16;
 export const POOL_HOLDINGS_RULE_ID = 17;
-export const RULE_COUNT = EVENT_RULES.length + 3;
+export const MARKET_RANGE_RULE_ID = 18;
+export const RULE_COUNT = EVENT_RULES.length + 4;
 
 export const findEventRule = (contract: ContractKey, event: string): EventRule | undefined =>
   EVENT_RULES.find((rule) => rule.contracts.includes(contract) && (rule.events as readonly string[]).includes(event));
@@ -125,4 +126,8 @@ export const READ_ABI = parseAbi([
   'function getSupportedTokens() view returns (address[])',
   'function collateralAccounted(address token) view returns (uint256)',
   'function balanceOf(address account) view returns (uint256)',
+  'function slot0() view returns (uint160 sqrtPriceX96, int24 tick, uint16 observationIndex, uint16 observationCardinality, uint16 observationCardinalityNext, uint8 feeProtocol, bool unlocked)',
+  'function token0() view returns (address)',
+  'function token1() view returns (address)',
+  'function decimals() view returns (uint8)',
 ]);

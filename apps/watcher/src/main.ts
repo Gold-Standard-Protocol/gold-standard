@@ -7,9 +7,11 @@ import { parseDeployment } from './deployment';
 import { createFileStateStore } from './fileStateStore';
 import type { WatchedLog } from './format';
 import { createHeartbeat } from './heartbeat';
+import { formatPricePpm, gsusdPricePpm, rangeRoomPpm } from './marketPool';
 import { FULLY_HELD_PPM, lowestHeldShare } from './poolHoldings';
 import {
   CONTRACT_KEYS,
+  MARKET_RANGE_RULE_ID,
   POOL_HOLDINGS_RULE_ID,
   READ_ABI,
   RESERVE_COVERAGE_RULE_ID,
@@ -88,6 +90,33 @@ const main = async (): Promise<void> => {
     return lowestHeldShare(holdings);
   };
 
+  // The GSUSD pool on the outside market. Which side GSUSD sits on and the two decimals never
+  // change, so they are read once; the price is read every pass and kept for the message.
+  const market = config.marketPool;
+  let marketSides: { gsusdIsToken0: boolean; gsusdDecimals: number; pairedDecimals: number } | undefined;
+  let marketPrice: bigint | undefined;
+  const readMarketRoom = async (): Promise<bigint> => {
+    if (market === undefined) throw new Error('no market pool is configured');
+    if (marketSides === undefined) {
+      const [token0, token1] = await Promise.all([
+        client.readContract({ address: market.address, abi: READ_ABI, functionName: 'token0' }),
+        client.readContract({ address: market.address, abi: READ_ABI, functionName: 'token1' }),
+      ]);
+      const gsusd = deployment.addresses.stablecoin.toLowerCase();
+      if (token0.toLowerCase() !== gsusd && token1.toLowerCase() !== gsusd) throw new Error('the market pool does not hold GSUSD');
+      const gsusdIsToken0 = token0.toLowerCase() === gsusd;
+      const [decimals0, decimals1] = await Promise.all([
+        client.readContract({ address: token0, abi: READ_ABI, functionName: 'decimals' }),
+        client.readContract({ address: token1, abi: READ_ABI, functionName: 'decimals' }),
+      ]);
+      marketSides = { gsusdIsToken0, gsusdDecimals: gsusdIsToken0 ? decimals0 : decimals1, pairedDecimals: gsusdIsToken0 ? decimals1 : decimals0 };
+    }
+    const [sqrtPriceX96] = await client.readContract({ address: market.address, abi: READ_ABI, functionName: 'slot0' });
+    marketPrice = gsusdPricePpm(sqrtPriceX96, marketSides.gsusdIsToken0, marketSides.gsusdDecimals, marketSides.pairedDecimals);
+    return rangeRoomPpm(marketPrice, market.rangeLow, market.rangeHigh);
+  };
+  const ruleCount = market === undefined ? RULE_COUNT - 1 : RULE_COUNT;
+
   const checks: ThresholdCheck[] = [
     ...config.vaultOwners.map(
       (owner): ThresholdCheck => ({
@@ -121,6 +150,19 @@ const main = async (): Promise<void> => {
       floor: FULLY_HELD_PPM,
       read: readPoolHoldings,
     },
+    ...(market === undefined
+      ? []
+      : [
+          {
+            key: 'market-range',
+            ruleId: MARKET_RANGE_RULE_ID,
+            severity: 'note',
+            subject: `The room left before the GSUSD pool price leaves the ${formatPricePpm(market.rangeLow)} to ${formatPricePpm(market.rangeHigh)} range`,
+            floor: market.roomFloor,
+            read: readMarketRoom,
+            detail: () => (marketPrice === undefined ? undefined : `pool price ${formatPricePpm(marketPrice)}`),
+          } satisfies ThresholdCheck,
+        ]),
   ];
 
   const send =
@@ -136,7 +178,7 @@ const main = async (): Promise<void> => {
     chainId,
     head,
     nextBlock: state?.nextBlock ?? head + 1,
-    rules: RULE_COUNT,
+    rules: ruleCount,
     vaultOwners: config.vaultOwners.length,
     rpcEndpoints: config.rpcUrls.length,
     dryRun: config.dryRun,
@@ -149,7 +191,7 @@ const main = async (): Promise<void> => {
     text: [
       'NOTE: watcher started',
       `Chain ${chainId}, head block ${head}. Reporting from block ${state?.nextBlock ?? head + 1}.`,
-      `${RULE_COUNT} rules, ${config.vaultOwners.length} vault${config.vaultOwners.length === 1 ? '' : 's'} on the ratio check.`,
+      `${ruleCount} rules, ${config.vaultOwners.length} vault${config.vaultOwners.length === 1 ? '' : 's'} on the ratio check.`,
     ].join('\n'),
   });
 

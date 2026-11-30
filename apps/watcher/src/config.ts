@@ -14,6 +14,8 @@ export interface WatcherConfig {
   reserveCoverageFloor: bigint;
   repeatSeconds: number;
   heartbeatUrl: string | undefined;
+  /** The GSUSD pool whose price is watched against a liquidity range. Absent: the check is off. */
+  marketPool: { address: Address; rangeLow: bigint; rangeHigh: bigint; roomFloor: bigint } | undefined;
 }
 
 type Env = Readonly<Record<string, string | undefined>>;
@@ -52,6 +54,9 @@ const httpsUrl = (name: string, value: string): string => {
 
 export const DEFAULT_VAULT_RATIO_FLOOR = 1_250_000;
 export const DEFAULT_RESERVE_COVERAGE_FLOOR = 50_000;
+export const DEFAULT_MARKET_RANGE_LOW = 990_000;
+export const DEFAULT_MARKET_RANGE_HIGH = 1_010_000;
+export const DEFAULT_MARKET_ROOM_FLOOR = 400_000;
 
 /** Reads the watcher's whole configuration from the environment, refusing anything unclear. */
 export const parseWatcherConfig = (env: Env): WatcherConfig => {
@@ -85,6 +90,14 @@ export const parseWatcherConfig = (env: Env): WatcherConfig => {
 
   const heartbeat = text(env, 'WATCHER_HEARTBEAT_URL');
 
+  const marketPoolText = text(env, 'WATCHER_MARKET_POOL');
+  if (marketPoolText !== undefined && !isAddress(marketPoolText)) throw new Error('WATCHER_MARKET_POOL holds a value that is not an address');
+  const rangeLow = wholeNumber(env, 'WATCHER_MARKET_RANGE_LOW', DEFAULT_MARKET_RANGE_LOW, 1);
+  const rangeHigh = wholeNumber(env, 'WATCHER_MARKET_RANGE_HIGH', DEFAULT_MARKET_RANGE_HIGH, 1);
+  if (rangeHigh <= rangeLow) throw new Error('WATCHER_MARKET_RANGE_HIGH must be above WATCHER_MARKET_RANGE_LOW');
+  const roomFloor = wholeNumber(env, 'WATCHER_MARKET_ROOM_FLOOR', DEFAULT_MARKET_ROOM_FLOOR, 1);
+  if (roomFloor > 1_000_000) throw new Error('WATCHER_MARKET_ROOM_FLOOR must be at most 1000000');
+
   return {
     rpcUrls,
     deploymentFile: required(env, 'WATCHER_DEPLOYMENT_FILE'),
@@ -97,5 +110,9 @@ export const parseWatcherConfig = (env: Env): WatcherConfig => {
     reserveCoverageFloor: BigInt(wholeNumber(env, 'WATCHER_RESERVE_COVERAGE_FLOOR', DEFAULT_RESERVE_COVERAGE_FLOOR, 1)),
     repeatSeconds: wholeNumber(env, 'WATCHER_REPEAT_SECONDS', 21_600, 60),
     heartbeatUrl: heartbeat === undefined ? undefined : httpsUrl('WATCHER_HEARTBEAT_URL', heartbeat),
+    marketPool:
+      marketPoolText === undefined
+        ? undefined
+        : { address: getAddress(marketPoolText), rangeLow: BigInt(rangeLow), rangeHigh: BigInt(rangeHigh), roomFloor: BigInt(roomFloor) },
   };
 };

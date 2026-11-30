@@ -108,4 +108,24 @@ describe('evaluateThreshold', () => {
     await t.step(new Error('HTTP request failed. URL: https://rpc.example/v2/secret-key'), 1_000);
     expect(JSON.stringify(t.log.lines)).not.toContain('secret-key');
   });
+
+  it('adds the detail of the reading to the message when the check has one', async () => {
+    const sender = recordingSender();
+    const check: ThresholdCheck = {
+      key: 'market-range',
+      ruleId: 18,
+      severity: 'note',
+      subject: 'The room left before the GSUSD pool price leaves the 0.9900 to 1.0100 range',
+      floor: 400_000n,
+      read: async () => 300_000n,
+      detail: () => 'pool price 0.9930',
+    };
+    await evaluateThreshold(check, undefined, 1_000, REPEAT, sender.send, recordingLogger());
+    expect(sender.sent).toEqual([
+      {
+        severity: 'note',
+        text: 'NOTE: The room left before the GSUSD pool price leaves the 0.9900 to 1.0100 range is below 40.00%\nNow 30.00% (300000), pool price 0.9930.',
+      },
+    ]);
+  });
 });
