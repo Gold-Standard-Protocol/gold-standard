@@ -15,6 +15,7 @@ const DOCS = [
 	'introduction',
 	'why-gold-standard',
 	'getting-started',
+	'simple-guide',
 	'vaults',
 	'minting-redeeming',
 	'liquidations',

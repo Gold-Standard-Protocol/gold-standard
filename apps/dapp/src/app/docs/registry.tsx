@@ -2,6 +2,7 @@ import { type ComponentType } from 'react';
 import IntroductionPage from './pages/IntroductionPage';
 import WhyGoldStandardPage from './pages/WhyGoldStandardPage';
 import GettingStartedPage from './pages/GettingStartedPage';
+import SimpleGuidePage from './pages/SimpleGuidePage';
 import VaultsPage from './pages/VaultsPage';
 import MintingRedeemingPage from './pages/MintingRedeemingPage';
 import LiquidationsPage from './pages/LiquidationsPage';
@@ -51,6 +52,12 @@ export const DOC_GROUPS: DocGroup[] = [
         title: 'Getting started',
         description: 'Connect a wallet, get collateral and open your first vault.',
         component: GettingStartedPage,
+      },
+      {
+        slug: 'simple-guide',
+        title: 'Simple guide',
+        description: 'Borrow GSUSD or add liquidity, step by step, for a first-time user.',
+        component: SimpleGuidePage,
       },
     ],
   },

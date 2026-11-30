@@ -1,4 +1,4 @@
-import { gsusdBuyUrl } from './market';
+import { gsusdBuyUrl, gsusdPoolUrl } from './market';
 
 const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
 const GSUSD = '0x24C3597eF975bdB565fd146f61438Ef14e15601D';
@@ -20,5 +20,16 @@ describe('gsusdBuyUrl', () => {
 		['the paired token is GSUSD itself', { chainId: 1, marketToken: GSUSD, gsusd: GSUSD.toLowerCase() }],
 	])('offers no link when %s', (_case, market) => {
 		expect(gsusdBuyUrl(market)).toBeUndefined();
+	});
+});
+
+describe('gsusdPoolUrl', () => {
+	it('opens the page of the GSUSD pool on mainnet', () => {
+		expect(gsusdPoolUrl(1)).toBe('https://app.uniswap.org/explore/pools/ethereum/0xf153226e4e7C5e2E269Bd2668509cfcC6b003c99');
+	});
+
+	it('offers no link on a chain without the pool', () => {
+		expect(gsusdPoolUrl(11155111)).toBeUndefined();
+		expect(gsusdPoolUrl(31337)).toBeUndefined();
 	});
 });

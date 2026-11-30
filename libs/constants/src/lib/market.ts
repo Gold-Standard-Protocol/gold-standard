@@ -45,3 +45,19 @@ export const GSUSD_BUY_URL: string | undefined = gsusdBuyUrl({
 	marketToken: contractAddressFromEnv(viteEnv, GSUSD_MARKET_TOKEN_VARIABLE),
 	gsusd: GUSD_ADDRESSES[TARGET_CHAIN_ID],
 });
+
+// The pool itself, for the page that explains how to add liquidity to it. One address per
+// chain that has such a pool; mainnet's is the GSUSD/USDC 0.05% Uniswap v3 pool.
+const GSUSD_MARKET_POOLS: Record<number, Address> = {
+	[MAINNET_CHAIN_ID]: '0xf153226e4e7C5e2E269Bd2668509cfcC6b003c99',
+};
+const UNISWAP_POOL_URL = 'https://app.uniswap.org/explore/pools/ethereum';
+
+/** The Uniswap page of the GSUSD pool on this chain, or undefined where there is none. Pure and exported for tests. */
+export function gsusdPoolUrl(chainId: number): string | undefined {
+	const pool = GSUSD_MARKET_POOLS[chainId];
+	return pool ? `${UNISWAP_POOL_URL}/${pool}` : undefined;
+}
+
+/** The link this build shows for the GSUSD pool, when its chain has one. */
+export const GSUSD_POOL_URL: string | undefined = gsusdPoolUrl(TARGET_CHAIN_ID);

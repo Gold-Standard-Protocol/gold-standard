@@ -12,6 +12,11 @@ export default function GettingStartedPage() {
         first position.
       </Lead>
 
+      <p>
+        New to wallets and tokens? The <Link to="/docs/simple-guide">Simple guide</Link>{' '}
+        walks through the same steps without assuming anything.
+      </p>
+
       <h2>Before you start</h2>
       <p>
         Gold Standard runs entirely from your wallet. There is no account to create and

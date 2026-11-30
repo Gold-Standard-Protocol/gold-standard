@@ -99,7 +99,9 @@ describe('docs copy matches the open launch profile', () => {
 	];
 	for (const page of allPages) {
 		it(`${page.name} describes no retired oracle mechanism`, () => {
-			const hits = RETIRED_ORACLE.filter((pattern) => pattern.test(page.text)).map(String);
+			// The simple guide names Uniswap as the market where GSUSD trades, never as a price source.
+			const patterns = page.name === 'SimpleGuidePage.tsx' ? RETIRED_ORACLE.filter((pattern) => !pattern.test('Uniswap')) : RETIRED_ORACLE;
+			const hits = patterns.filter((pattern) => pattern.test(page.text)).map(String);
 			expect(hits).toEqual([]);
 		});
 	}
