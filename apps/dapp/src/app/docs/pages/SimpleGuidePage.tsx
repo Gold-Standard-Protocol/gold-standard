@@ -71,14 +71,6 @@ export default function SimpleGuidePage() {
         </li>
       </ul>
 
-      <Callout variant="warning" title="Start small">
-        <p>
-          Gold Standard is experimental software and you can lose money using it. Try each
-          path with an amount you can afford to lose, and read the{' '}
-          <Link to="/docs/security">Security</Link> page before putting in more.
-        </p>
-      </Callout>
-
       <h2>Path one: add liquidity to the GSUSD pool</h2>
       <p>
         The pool holds GSUSD and USDC. Anyone swapping between the two pays a 0.05% fee, and
