@@ -4,7 +4,15 @@ import { TRUST_SIGNALS, type TrustSignal } from '../content/site';
 
 function TrustItem({ signal, index }: { signal: TrustSignal; index: number }) {
   return (
-    <li className={cn('relative', index > 0 && 'border-t border-border pt-8 sm:border-l sm:border-t-0 sm:pl-8 sm:pt-0')}>
+    <li
+      className={cn(
+        'relative border-border',
+        // Two columns on a phone: the rule sits above the second row only, so both
+        // items of a row start on the same line. Four columns from sm: a rule between.
+        index >= 2 && 'border-t pt-8 sm:border-t-0 sm:pt-0',
+        index > 0 && 'sm:border-l sm:pl-8',
+      )}
+    >
       <h2 className="font-serif text-[1.05rem] font-semibold tracking-tight text-foreground">{signal.title}</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{signal.detail}</p>
     </li>

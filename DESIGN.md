@@ -65,9 +65,10 @@ why ("Price feed unavailable, retrying"), never a dash.
   recorded here so it is a decision and not the default.
 - One headline phrase set in gold: kept, hero only, as the identity motif together with the
   gold hairline rules, the guilloche watermark, paper grain and corner registration ticks.
-  Since 2026-12-01 the phrase is the second line of the headline, "Borrow against it.". The
-  brand line "The dollar, back on the gold standard." sits above the headline as a small
-  tracked line in antique gold and closes the footer; it is not a repeat of the heading.
+  The headline is the brand line, "The dollar, back on the gold standard.", with its second
+  line in gold; it also closes the footer. The offer, "Don’t sell your gold. Borrow against
+  it.", sits above the headline as a small tracked line in antique gold; it is not a repeat
+  of the heading. (For part of 2026-12-01 the two were the other way round.)
 - Tracked uppercase monospace labels: kept for figures and short data labels at 12px and
   above; removed as eyebrows that repeat a heading.
 - Light theme only, `color-scheme: light`: the product is paperwork, and a dark theme would

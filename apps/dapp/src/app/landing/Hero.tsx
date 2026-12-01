@@ -48,12 +48,12 @@ export function Hero() {
 
       <div className="container relative">
         <div className="mx-auto flex max-w-3xl flex-col items-center pb-16 pt-20 text-center sm:pb-20 sm:pt-28">
-          <p className="mb-6 text-[0.8rem] font-semibold uppercase tracking-[0.2em] text-primary">{HERO.eyebrow}</p>
+          <p className="mb-6 text-[0.8rem] font-semibold uppercase tracking-[0.2em] text-primary">
+            <span className="inline-block">{HERO.eyebrow[0]}</span> <span className="inline-block">{HERO.eyebrow[1]}</span>
+          </p>
           <h1
-            className="whitespace-nowrap font-serif font-semibold leading-[1.03] tracking-[-0.02em] text-foreground"
-            // Each line of the headline stays on one line: on a phone the size follows the
-            // width until the display step takes over.
-            style={{ fontSize: 'min(var(--step-display), 9.6vw)' }}
+            className="text-balance font-serif font-semibold leading-[1.03] tracking-[-0.02em] text-foreground"
+            style={{ fontSize: 'var(--step-display)' }}
           >
             <span className="line-mask">
               <span className="line-inner" style={{ '--i': 0 } as CSSProperties}>

@@ -86,9 +86,13 @@ export function formatBorrowRate(percent: number): string {
 }
 
 export const HERO = {
-  /** The brand line, set small above the headline. It is not a repeat of the headline. */
-  eyebrow: 'The dollar, back on the gold standard.',
-  titleLines: ['Don’t sell your gold.', 'Borrow against it.'],
+  /**
+   * The offer, set small above the headline. It is not a repeat of the headline. Each
+   * sentence stays whole: on a phone the line breaks between them.
+   */
+  eyebrow: ['Don’t sell your gold.', 'Borrow against it.'],
+  /** The brand line. The second line is the one set in gold. */
+  titleLines: ['The dollar,', 'back on the gold standard.'],
   subtitle: (rate: string): string =>
     `Lock your gold and borrow GSUSD, the Gold Standard Dollar, at ${rate} a year. Pay back whenever you like and your gold is yours again. Every GSUSD is created against more tokenised gold than it is worth, on-chain for anyone to check.`,
   primaryCta: { label: 'Borrow now', to: '/vault' },
