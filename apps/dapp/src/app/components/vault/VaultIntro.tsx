@@ -6,7 +6,8 @@ import {
 import { type ComponentType, type SVGProps } from 'react';
 import { cn } from '@goldstandard/ui';
 import { useVaultContext } from '@goldstandard/hooks';
-import { STEPS } from '../../content/site';
+import { steps } from '../../content/site';
+import { useBorrowRate } from '../../lib/useBorrowRate';
 
 const STEP_ICONS: ComponentType<SVGProps<SVGSVGElement>>[] = [
 	ArrowDownTrayIcon,
@@ -25,6 +26,7 @@ interface VaultIntroProps {
  */
 export function VaultIntro({ className }: VaultIntroProps) {
 	const { position } = useVaultContext();
+	const rate = useBorrowRate();
 
 	// Orientation is for newcomers, hide it once a vault is open.
 	if (position.hasPosition) return null;
@@ -40,7 +42,7 @@ export function VaultIntro({ className }: VaultIntroProps) {
 				How your vault works
 			</p>
 			<ol className="mt-3 grid gap-3 sm:grid-cols-3">
-				{STEPS.map((step, index) => {
+				{steps(rate.text).map((step, index) => {
 					const Icon = STEP_ICONS[index] ?? ArrowDownTrayIcon;
 					return (
 						<li key={step.number} className="flex items-start gap-3">

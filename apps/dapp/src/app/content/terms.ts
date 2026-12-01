@@ -27,6 +27,7 @@ export interface TermsStatement {
 const README = 'README.md';
 const SITE = 'apps/dapp/src/app/content/site.ts';
 const INTRODUCTION = 'apps/dapp/src/app/docs/pages/IntroductionPage.tsx';
+const PEG = 'apps/dapp/src/app/docs/pages/PegStabilityPage.tsx';
 const SECURITY = 'apps/dapp/src/app/docs/pages/SecurityPage.tsx';
 const POLICY = 'docs/TOKEN_POLICY.md';
 
@@ -49,8 +50,8 @@ export const TERMS_COPY = {
 				source: SITE,
 			},
 			{
-				text: 'A vault needs a collateral ratio of at least 130% to mint or withdraw. If a vault falls below the 110% liquidation threshold, anyone can repay its debt and claim its gold at a discount, which keeps the system solvent without a central operator.',
-				source: SITE,
+				text: 'A vault needs at least 130% collateral against its debt to mint or withdraw, and positions that fall below the 110% liquidation ratio are repaid and seized by liquidators. This is what keeps the system solvent in ordinary markets; a fall that outruns liquidators can still leave bad debt.',
+				source: PEG,
 			},
 		] satisfies TermsStatement[],
 	},

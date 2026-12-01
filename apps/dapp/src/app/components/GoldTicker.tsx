@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { useCollateralParams, useGoldPrices } from '@goldstandard/hooks';
+import { useActiveCollateralTokens, useCollateralParams, useGoldPrices } from '@goldstandard/hooks';
 import { TARGET_CHAIN_ID, TOKEN_LIST } from '@goldstandard/constants';
 import { type Address } from 'viem';
 import { formatUsd } from '../lib/format';
+import { TICKER } from '../content/site';
+import { useBorrowRate } from '../lib/useBorrowRate';
 
 /**
  * The primary gold collateral on the target chain, used to source the live risk
@@ -21,6 +23,11 @@ const primaryGold = TOKEN_LIST.find(
 export function GoldTicker() {
   const { paxg, xaut } = useGoldPrices();
   const [paused, setPaused] = useState(false);
+  const rate = useBorrowRate();
+  // XAUT is priced by the oracle before the vault accepts it. Its price joins the tape only
+  // once governance has activated it, with no dapp release.
+  const active = useActiveCollateralTokens(TARGET_CHAIN_ID);
+  const xautActive = active ? Object.values(active).some((token) => token.symbol === 'XAUT') : false;
 
   // Read live, never hardcode. These are governance-settable per collateral, and the
   // tape quoting "150%" while the vault enforced 130% told every visitor the wrong
@@ -33,16 +40,18 @@ export function GoldTicker() {
 
   const items: string[] = [
     ...(paxg !== undefined ? [`PAXG ${formatUsd(paxg)} / oz`] : []),
-    ...(xaut !== undefined ? [`XAUT ${formatUsd(xaut)} / oz`] : []),
-    'Peg target $1.00',
+    ...(xautActive && xaut !== undefined ? [`XAUT ${formatUsd(xaut)} / oz`] : []),
+    TICKER.pegTarget,
     ...(params.minRatioPercent !== undefined
-      ? [`Min collateral ${params.minRatioPercent}%`]
+      ? [TICKER.goldPerDollar(formatUsd(params.minRatioPercent / 100))]
       : []),
     ...(params.liquidationRatioPercent !== undefined
-      ? [`Liquidation ${params.liquidationRatioPercent}%`]
+      ? [TICKER.liquidation(params.liquidationRatioPercent)]
       : []),
-    'Convertible via the Stability Reserve',
-    'Non-custodial · on-chain',
+    // The rate row follows the same rule as the ratios: omitted until the chain has answered.
+    ...(rate.live !== undefined ? [TICKER.borrowRate(rate.live)] : []),
+    TICKER.custody,
+    TICKER.noFee,
   ];
 
   // Called as a function, not mounted as a component: a component declared inside render is a

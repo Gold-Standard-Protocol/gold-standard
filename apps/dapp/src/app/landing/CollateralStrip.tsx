@@ -3,7 +3,7 @@ import { useActiveCollateralTokens, useGoldPrices } from '@goldstandard/hooks';
 import { TARGET_CHAIN_ID } from '@goldstandard/constants';
 import { Reveal } from '../components/Reveal';
 import { Section, SectionHeader } from '../components/marketing/Section';
-import { COLLATERAL_ASSETS, type CollateralAsset } from '../content/site';
+import { COLLATERAL, COLLATERAL_ASSETS, type CollateralAsset } from '../content/site';
 import { formatUsd } from '../lib/format';
 
 interface CollateralCardProps {
@@ -73,14 +73,15 @@ export function CollateralStrip() {
     activeSymbols && activeSymbols.size > 0
       ? COLLATERAL_ASSETS.filter((asset) => activeSymbols.has(asset.symbol))
       : COLLATERAL_ASSETS;
+  const paxgOnly = assets.length === 1 && assets[0].symbol === 'PAXG';
 
   return (
     <Section surface>
       <div className="container">
         <SectionHeader
           variant="broadsheet"
-          title="Collateral you can verify"
-          lead="Only fully reserved, tokenised gold is accepted. Each token is a claim on an allocated troy ounce, priced live by the oracle."
+          title={COLLATERAL.title}
+          lead={paxgOnly ? `${COLLATERAL.lead} ${COLLATERAL.paxgOnly}` : COLLATERAL.lead}
         />
         <Reveal className={`mx-auto mt-12 grid gap-6 ${assets.length > 1 ? 'max-w-4xl sm:grid-cols-2' : 'max-w-md'}`}>
           {assets.map((asset) => (

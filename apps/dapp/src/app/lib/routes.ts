@@ -2,10 +2,10 @@ import { BRAND } from '../content/site';
 
 /** Per-route document titles for SEO and browser history. Docs set their own. */
 export const ROUTE_TITLES: Readonly<Record<string, string>> = {
-	'/': 'Gold Standard · The dollar, back on the gold standard',
-	'/vault': 'Vault · Gold Standard',
+	'/': 'Gold Standard · Borrow dollars against your gold at 2% a year',
+	'/vault': 'Borrow · Gold Standard',
 	'/vault/liquidate': 'Liquidations · Gold Standard',
-	'/pool': 'Stability Pool · Gold Standard',
+	'/pool': 'Earn · Gold Standard',
 	'/swap': 'Swap · Gold Standard',
 	'/transparency': 'Reserves · Gold Standard',
 	'/terms': 'Terms · Gold Standard',
@@ -32,10 +32,10 @@ export function routeTitle(pathname: string, ledgerEnabled: boolean): string | u
  * to it restores the text. Docs pages describe themselves from the docs registry.
  */
 export const ROUTE_DESCRIPTIONS: Readonly<Record<string, string>> = {
-	'/': 'Gold Standard lets you deposit tokenised gold (PAXG at launch, with XAUT to follow once activated) and mint GSUSD, the Gold Standard Dollar: a stablecoin over-collateralised by tokenised gold and convertible to protocol-owned gold through the Stability Reserve.',
+	'/': 'Lock tokenised gold (PAXG at launch, with XAUT to follow once activated), borrow GSUSD, the Gold Standard Dollar, at 2% a year and pay back whenever you like. Every GSUSD is created against more gold than it is worth, on-chain for anyone to check.',
 	'/vault': 'Open a vault: deposit tokenised gold, mint GSUSD against it, repay and withdraw. Minting and withdrawing need a collateral ratio of at least 130%.',
 	'/vault/liquidate': 'Vaults below the 110% liquidation threshold. Anyone can repay the debt of such a vault and claim its gold at a discount.',
-	'/pool': 'Deposit GSUSD in the stability pool, which absorbs liquidated vaults. A deposit shrinks with each liquidation absorbed, is at risk and is not a savings balance.',
+	'/pool': 'Two ways to put GSUSD to work: the stability pool, where a deposit is at risk and is not a savings balance, and liquidity in the GSUSD pool on Uniswap.',
 	'/swap': 'Swap GSUSD for protocol-owned gold through the Gold Stability Reserve, at the oracle price minus a spread of 0.5% to 5%.',
 	'/transparency': 'The gold behind GSUSD, read from the contracts: collateral, supply, the peg, the reserve and the risk parameters, verifiable on-chain block by block.',
 	'/terms': 'What Gold Standard states about its software, its risks, its license and the Usage Ledger, and the conditions on which the software is offered.',

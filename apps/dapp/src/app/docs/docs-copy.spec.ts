@@ -138,7 +138,14 @@ describe('docs copy matches the open launch profile', () => {
 });
 
 const siteText = readFileSync(resolve(__dirname, '../content/site.ts'), 'utf8');
-const prose = [...pages, { name: 'site.ts', text: siteText }];
+/**
+ * DESIGN.md records three landing headlines that keep a contraction (2026-12-01). They are
+ * taken out before the scan, word for word, so the rule still holds for every other line.
+ */
+const HEADLINE_CONTRACTIONS = ['Don’t sell your gold.', 'Three steps. That’s it.', 'Don’t trust us. Check it yourself.'];
+const withoutRecordedHeadlines = (text: string): string =>
+	HEADLINE_CONTRACTIONS.reduce((rest, headline) => rest.split(headline).join(''), text);
+const prose = [...pages, { name: 'site.ts', text: withoutRecordedHeadlines(siteText) }];
 
 const CONTRACTION = /\b(?:don|doesn|isn|aren|can|won|it|that|you|we|they|there|didn|wasn|haven|hasn|wouldn|couldn|shouldn|let)(?:'|\u2019|&rsquo;|&apos;)(?:t|s|re|ll|ve|d)\b/i;
 const OXFORD_COMMA = /[A-Za-z0-9]+, [A-Za-z0-9]+, (?:and|or) [a-z]/;

@@ -32,7 +32,7 @@ describe('routeTitle', () => {
 
 	it('leaves every other route as it was, and the ledger page out of the live route list', () => {
 		for (const enabled of [true, false]) {
-			expect(routeTitle('/vault', enabled)).toBe('Vault · Gold Standard');
+			expect(routeTitle('/vault', enabled)).toBe('Borrow · Gold Standard');
 			expect(routeTitle('/docs/faq', enabled)).toBeUndefined();
 		}
 		expect(Object.keys(ROUTE_TITLES)).toEqual(['/', '/vault', '/vault/liquidate', '/pool', '/swap', '/transparency', '/terms']);

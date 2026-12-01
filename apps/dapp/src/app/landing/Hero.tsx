@@ -2,10 +2,11 @@ import { type CSSProperties, type ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Skeleton } from '@goldstandard/ui';
 import { useGoldPrices, useProtocolStats } from '@goldstandard/hooks';
+import { useBorrowRate } from '../lib/useBorrowRate';
 import { HairlineArrow } from '../components/HairlineArrow';
 import { GoldTicker } from '../components/GoldTicker';
 import { HERO } from '../content/site';
-import { formatUsd, formatUsdCompact } from '../lib/format';
+import { formatPercent, formatUsd } from '../lib/format';
 
 /** A single live statistic shown beneath the hero call to action. */
 function HeroStat({ label, children }: { label: string; children: ReactNode }) {
@@ -28,13 +29,14 @@ function Unavailable({ children }: { children: ReactNode }) {
 
 /**
  * Landing hero: a typography-led statement on warm paper, at rest from the first paint
- * (no load animation). Prices and
- * the peg target are real; backing reads Pre-launch until the contracts are deployed and
- * names the failure when a feed does not answer.
+ * (no load animation). The gold price, the borrowing rate and the backing are read live;
+ * the two chain figures read Pre-launch until the contracts are deployed, and each names
+ * the failure when its source does not answer.
  */
 export function Hero() {
   const { paxg, isLoading: pricesLoading, isError: pricesError } = useGoldPrices();
-  const { tvlUsd, status } = useProtocolStats();
+  const { backingRatioPercent, gusdSupply, status } = useProtocolStats();
+  const rate = useBorrowRate();
 
   return (
     <section className="relative isolate overflow-hidden border-b border-border bg-background">
@@ -46,18 +48,21 @@ export function Hero() {
 
       <div className="container relative">
         <div className="mx-auto flex max-w-3xl flex-col items-center pb-16 pt-20 text-center sm:pb-20 sm:pt-28">
+          <p className="mb-6 text-[0.8rem] font-semibold uppercase tracking-[0.2em] text-primary">{HERO.eyebrow}</p>
           <h1
-            className="text-balance font-serif font-semibold leading-[1.03] tracking-[-0.02em] text-foreground"
-            style={{ fontSize: 'var(--step-display)' }}
+            className="whitespace-nowrap font-serif font-semibold leading-[1.03] tracking-[-0.02em] text-foreground"
+            // Each line of the headline stays on one line: on a phone the size follows the
+            // width until the display step takes over.
+            style={{ fontSize: 'min(var(--step-display), 9.6vw)' }}
           >
             <span className="line-mask">
               <span className="line-inner" style={{ '--i': 0 } as CSSProperties}>
-                The dollar,
+                {HERO.titleLines[0]}
               </span>
             </span>
             <span className="line-mask">
               <span className="line-inner" style={{ '--i': 1 } as CSSProperties}>
-                <span className="text-gold-leaf headline-gold">back on the gold standard.</span>
+                <span className="text-gold-leaf headline-gold">{HERO.titleLines[1]}</span>
               </span>
             </span>
           </h1>
@@ -65,7 +70,7 @@ export function Hero() {
           <p
             className="mt-7 max-w-2xl text-pretty text-[1.075rem] leading-relaxed text-muted-foreground"
           >
-            {HERO.subtitle}
+            {HERO.subtitle(rate.text)}
           </p>
 
           <div
@@ -90,7 +95,7 @@ export function Hero() {
             className="relative mt-14 flex flex-col items-stretch divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card shadow-card sm:flex-row sm:divide-x sm:divide-y-0"
           >
             <div aria-hidden className="gold-hairline absolute inset-x-10 top-0" />
-            <HeroStat label="Market price (PAXG)">
+            <HeroStat label={HERO.stats.goldPrice}>
               {pricesLoading ? (
                 <Skeleton className="h-5 w-20" />
               ) : pricesError || paxg === undefined ? (
@@ -102,13 +107,28 @@ export function Hero() {
                 </>
               )}
             </HeroStat>
-            <HeroStat label="Peg target">$1.00</HeroStat>
-            <HeroStat label="Value locked">
-              {status === 'live' && tvlUsd !== undefined ? (
-                formatUsdCompact(tvlUsd)
+            <HeroStat label={HERO.stats.borrowRate}>
+              {rate.live !== undefined ? (
+                <>
+                  {rate.live}
+                  <span className="ml-1 text-sm font-normal text-muted-foreground">a year</span>
+                </>
+              ) : rate.isError ? (
+                <Unavailable>Chain read failed, retrying</Unavailable>
+              ) : rate.isLoading ? (
+                <Skeleton className="h-5 w-20" />
+              ) : (
+                <span className="label-mono text-xs text-muted-foreground">Pre-launch</span>
+              )}
+            </HeroStat>
+            <HeroStat label={HERO.stats.backing}>
+              {status === 'live' && backingRatioPercent !== undefined ? (
+                formatPercent(backingRatioPercent)
+              ) : status === 'live' && gusdSupply === 0n ? (
+                <Unavailable>No GSUSD created yet</Unavailable>
               ) : status === 'error' ? (
                 <Unavailable>Chain read failed, retrying</Unavailable>
-              ) : status === 'loading' ? (
+              ) : status === 'loading' || status === 'live' ? (
                 <Skeleton className="h-5 w-20" />
               ) : (
                 <span className="label-mono text-xs text-muted-foreground">Pre-launch</span>

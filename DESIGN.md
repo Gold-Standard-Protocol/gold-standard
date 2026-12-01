@@ -52,10 +52,10 @@ focus. No per-item staggers, no card lift, no magnetic buttons, no parallax, no 
 rule. `prefers-reduced-motion` disables all of it; the settled state is the default.
 
 ## Voice
-British or American English (never convert one to the other), no contractions, no Oxford comma, no dashes of any kind. Specific and
+British or American English (never convert one to the other), no contractions outside headlines (see Recorded overrides), no Oxford comma, no dashes of any kind. Specific and
 unhurried: name the mechanism, the number and the source. Never a claim the contracts do
 not make (see the accuracy rule at the top of `apps/dapp/src/app/content/site.ts`). Calls to
-action name the action ("Open a vault", "View reserves"). An empty or failed value says
+action name the action ("Borrow now", "See the gold", "Add liquidity"). An empty or failed value says
 why ("Price feed unavailable, retrying"), never a dash.
 
 ## Dials: ENERGY 2 / RHYTHM 2 / MOTION 2
@@ -63,13 +63,28 @@ why ("Price feed unavailable, retrying"), never a dash.
 ## Recorded overrides
 - Warm paper ground with a high-contrast serif display face: kept. It is the mint identity,
   recorded here so it is a decision and not the default.
-- One headline phrase set in gold ("back on the gold standard"): kept, hero only, as the
-  identity motif together with the gold hairline rules, the guilloche watermark, paper
-  grain and corner registration ticks.
+- One headline phrase set in gold: kept, hero only, as the identity motif together with the
+  gold hairline rules, the guilloche watermark, paper grain and corner registration ticks.
+  Since 2026-12-01 the phrase is the second line of the headline, "Borrow against it.". The
+  brand line "The dollar, back on the gold standard." sits above the headline as a small
+  tracked line in antique gold and closes the footer; it is not a repeat of the heading.
 - Tracked uppercase monospace labels: kept for figures and short data labels at 12px and
   above; removed as eyebrows that repeat a heading.
 - Light theme only, `color-scheme: light`: the product is paperwork, and a dark theme would
   need its own engraved palette. Revisit if users ask.
+- Contractions in headlines (2026-12-01): "Don't sell your gold.", "Three steps.
+  That's it." and "Don't trust us. Check it yourself." are kept because the landing page speaks
+  in plain words to a first-time borrower. Headings only; body copy keeps the rule.
+- One ink band on the landing page (2026-12-01): the "Back the pool" section is set on ink
+  `#23201a` with paper text, so the ask to add liquidity reads as separate from the loan. It
+  is the only dark surface and it is not a dark theme. On it, tracked labels use gold-300
+  `#dad16a` and secondary text is paper at 80%.
+- Landing order (2026-12-01): hero, selling points, three steps, live backing, the pool band,
+  the gold, how the peg holds (three lines and a link), software (one line), questions,
+  closing. The offer, its price and its proof come before the first scroll ends.
+- Plain words on the landing page (2026-12-01): "get dollars" for mint, "your gold" for
+  collateral, "Borrow" and "Earn" in the menu. The hero still names GSUSD, and the app pages
+  and the docs keep the exact terms.
 - The empty-value glyph is "n/a", not a dash.
 - Section folio numerals ("01", "02") were removed on 2026-10-18; the step numbers inside
   "Three steps" stay because those are a sequence.

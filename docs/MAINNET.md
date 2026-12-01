@@ -721,6 +721,16 @@ liquidity; without it the page shows no link. It is a link to Uniswap's own site
 nothing to do with the market tab (`VITE_UNISWAP_ROUTER` and `VITE_UNISWAP_QUOTER`), which
 stays off.
 
+**If governance changes the borrowing rate.** The page reads the rate from the chain wherever
+it can: the hero, the price tape, the three steps, the questions and the closing line follow
+`StabilityModule.stabilityFeeRate` with no release. Four places carry "2% a year" as typed
+text and do not: the page title and the three descriptions in `apps/dapp/index.html`, the
+home entries of `ROUTE_TITLES` and `ROUTE_DESCRIPTIONS` in `apps/dapp/src/app/lib/routes.ts`,
+`LAUNCH_BORROW_RATE_PERCENT` in `apps/dapp/src/app/content/site.ts` and the share image
+(`tools/og-template.html`, then `node tools/render-og.mjs`). A rate change waits 48 hours in
+the timelock: update the four, build and publish inside that window, so the typed text and
+the chain agree from the block the change executes.
+
 ### 4.4 Put it on IPFS behind the ENS name
 
 Either route produces a content identifier (CID); the ENS name then points at it.
@@ -770,6 +780,7 @@ Record the commit and the CID together in the release notes. The builds publishe
 | 2026-11-28 | `d6383c55b49a6f222f334a0a9bb233a493e2e212` | `d6383c55b4` | `bafybeif4caccbuehujczf5lbef7az7xafsrttobkeyvthtdzi2m4p4fomm` |
 | 2026-11-29 | `db2b918846bb4a01537dabbe110dd7bdbb187611` | `db2b918846` | `bafybeihqcyx3t6ak72xvlsgicajhr5cxcnrqbzu7ql252fucdwvhn6xqse` |
 | 2026-11-30 | `cc3203cafe423bb9be50db3f934c4ce70c7b63b1` | `cc3203cafe` | `bafybeifnglmvhb25ifwsi43osd5meapcjf7qdbr4v2m6jyuftshumsgfru` |
+| 2026-11-30 | `ea7030388e970baa2e5b35e30ee1ebf5eccbd3d9` | `ea7030388e` | `bafybeiepizl33hlf3wk26u4gbo4aosrkcrfgsrv27pdgwad74jbswggrgi` |
 
 The ENS record names the latest once the owner wallet has set it; read the record to see which build the name serves. The build expects to sit at
 an origin root, which an ENS gateway or the mirror provides. It does not work under a path

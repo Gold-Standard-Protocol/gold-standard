@@ -6,8 +6,8 @@ describe('primaryNav', () => {
 		expect(primaryNav(false)).toBe(PRIMARY_NAV);
 		expect(primaryNav(false)).toEqual([
 			{ to: '/', label: 'Home', end: true },
-			{ to: '/vault', label: 'Vault' },
-			{ to: '/pool', label: 'Pool' },
+			{ to: '/vault', label: 'Borrow' },
+			{ to: '/pool', label: 'Earn' },
 			{ to: '/swap', label: 'Swap' },
 			{ to: '/transparency', label: 'Reserves' },
 			{ to: '/docs', label: 'Docs' },
@@ -16,7 +16,7 @@ describe('primaryNav', () => {
 
 	it('adds one entry, Ledger after Swap, when the page is on', () => {
 		const on = primaryNav(true);
-		expect(on.map((link) => link.label)).toEqual(['Home', 'Vault', 'Pool', 'Swap', 'Ledger', 'Reserves', 'Docs']);
+		expect(on.map((link) => link.label)).toEqual(['Home', 'Borrow', 'Earn', 'Swap', 'Ledger', 'Reserves', 'Docs']);
 		expect(on.find((link) => link.label === 'Ledger')).toEqual({ to: '/ledger', label: 'Ledger' });
 		expect(PRIMARY_NAV).toHaveLength(6);
 	});

@@ -1,4 +1,7 @@
-import { Card, CardContent } from '@goldstandard/ui';
+import { NavLink } from 'react-router-dom';
+import { GSUSD_POOL_URL } from '@goldstandard/constants';
+import { Card, CardContent, buttonVariants } from '@goldstandard/ui';
+import { EARN_COPY } from './content/earn';
 import { Reveal } from './components/Reveal';
 import { SectionHeader } from './components/marketing/Section';
 import { PoolPositionCard } from './components/pool/PoolPositionCard';
@@ -31,25 +34,71 @@ const HOW_IT_WORKS: PoolPoint[] = [
   },
 ];
 
+/**
+ * The second way to earn: liquidity in the GSUSD pool on Uniswap. The position is opened on
+ * Uniswap itself, so this section explains it and links out; a build whose chain has no
+ * pool says so and shows no button.
+ */
+function UniswapLiquidity() {
+  const copy = EARN_COPY.liquidity;
+  return (
+    <section className="mt-12 border-t border-border pt-10">
+      <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground">{copy.title}</h2>
+      <p className="mt-2 text-pretty leading-relaxed text-muted-foreground">{copy.lead}</p>
+      <Reveal className="mt-5">
+        <Card>
+          <CardContent className="p-5 sm:p-6">
+            <ul className="space-y-3">
+              {copy.points.map((point) => (
+                <li key={point} className="border-l border-primary/40 pl-3.5 text-pretty text-sm leading-relaxed text-muted-foreground">
+                  {point}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-col items-start gap-3 border-t border-border pt-5 sm:flex-row sm:items-center">
+              {GSUSD_POOL_URL ? (
+                <a href={GSUSD_POOL_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: 'lg' })}>
+                  {copy.cta}
+                  <span className="sr-only">, opens in a new tab</span>
+                </a>
+              ) : (
+                <p className="text-sm text-muted-foreground">{copy.noPool}</p>
+              )}
+              <NavLink to={copy.guide.to} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+                {copy.guide.label}
+              </NavLink>
+            </div>
+          </CardContent>
+        </Card>
+      </Reveal>
+    </section>
+  );
+}
+
 export default function StabilityPoolPage() {
   return (
     <div className="mx-auto w-full max-w-2xl animate-rise">
       <div className="mb-6">
         <SectionHeader
-          title="Stability pool"
-          lead="Deposit GSUSD to absorb liquidated debt and receive liquidation collateral gains in tokenised gold."
+          title={EARN_COPY.title}
+          lead={EARN_COPY.lead}
           as="h1"
           variant="stack"
           align="left"
         />
       </div>
 
+      <div className="mb-5">
+        <h2 className="font-serif text-2xl font-semibold tracking-tight text-foreground">{EARN_COPY.stabilityPool.title}</h2>
+        <p className="mt-2 text-pretty leading-relaxed text-muted-foreground">{EARN_COPY.stabilityPool.lead}</p>
+      </div>
+
       <Reveal className="mb-6">
         <Card>
           <CardContent className="p-5 sm:p-6">
-            <h2 className="label-mono mb-5 text-xs text-primary">
+            <h3 className="label-mono mb-5 text-xs text-primary">
               How the pool works
-            </h2>
+            </h3>
             <ol className="space-y-4">
               {HOW_IT_WORKS.map((point) => (
                 <li key={point.title} className="flex gap-3.5">
@@ -86,6 +135,8 @@ export default function StabilityPoolPage() {
       <Reveal delay={120}>
         <PoolActionTabs />
       </Reveal>
+
+      <UniswapLiquidity />
     </div>
   );
 }

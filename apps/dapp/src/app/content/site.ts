@@ -53,8 +53,8 @@ export interface NavLink {
 
 export const PRIMARY_NAV: NavLink[] = [
   { to: '/', label: 'Home', end: true },
-  { to: '/vault', label: 'Vault' },
-  { to: '/pool', label: 'Pool' },
+  { to: '/vault', label: 'Borrow' },
+  { to: '/pool', label: 'Earn' },
   { to: '/swap', label: 'Swap' },
   { to: '/transparency', label: 'Reserves' },
   { to: '/docs', label: 'Docs' },
@@ -72,12 +72,38 @@ export function primaryNav(ledgerEnabled: boolean): readonly NavLink[] {
   return [...PRIMARY_NAV.slice(0, after), LEDGER_NAV_LINK, ...PRIMARY_NAV.slice(after)];
 }
 
+/**
+ * The annual borrowing rate at launch, in percent. Sentences that quote the rate take the
+ * figure read from the chain and fall back to this one only until the chain has answered.
+ * The page title and description in index.html carry it as typed text; docs/MAINNET.md
+ * says when those are updated.
+ */
+export const LAUNCH_BORROW_RATE_PERCENT = 2;
+
+/** A rate as the copy writes it: "2%", "2.5%". */
+export function formatBorrowRate(percent: number): string {
+  return `${Number(percent.toFixed(2))}%`;
+}
+
 export const HERO = {
-  title: 'The dollar,\nback on the gold standard.',
-  subtitle:
-    'GSUSD is the Gold Standard Dollar, a stablecoin backed by more tokenised gold than it is worth. There is no bank and no hidden balance sheet: the collateral and the contracts sit on-chain for anyone to inspect.',
-  primaryCta: { label: 'Open a vault', to: '/vault' },
-  secondaryCta: { label: 'View reserves', to: '/transparency' },
+  /** The brand line, set small above the headline. It is not a repeat of the headline. */
+  eyebrow: 'The dollar, back on the gold standard.',
+  titleLines: ['Don’t sell your gold.', 'Borrow against it.'],
+  subtitle: (rate: string): string =>
+    `Lock your gold and borrow GSUSD, the Gold Standard Dollar, at ${rate} a year. Pay back whenever you like and your gold is yours again. Every GSUSD is created against more tokenised gold than it is worth, on-chain for anyone to check.`,
+  primaryCta: { label: 'Borrow now', to: '/vault' },
+  secondaryCta: { label: 'See the gold', to: '/transparency' },
+  stats: { goldPrice: 'Gold price', borrowRate: 'Borrow rate', backing: 'Gold backing' },
+} as const;
+
+/** The fixed lines of the price tape. The prices and ratios beside them are read live. */
+export const TICKER = {
+  pegTarget: 'Peg target $1.00',
+  goldPerDollar: (dollars: string): string => `${dollars} of gold behind every dollar created`,
+  liquidation: (percent: number): string => `Liquidation ${percent}%`,
+  borrowRate: (rate: string): string => `Borrow at ${rate} a year`,
+  custody: 'Your keys, your gold',
+  noFee: 'No protocol fee to deposit, withdraw or pay back',
 } as const;
 
 export interface TrustSignal {
@@ -87,21 +113,21 @@ export interface TrustSignal {
 
 export const TRUST_SIGNALS: TrustSignal[] = [
   {
-    title: 'Over-collateralised',
+    title: 'More gold than dollars',
+    detail: 'Every GSUSD is created against at least $1.30 of gold. Never one for one.',
+  },
+  {
+    title: 'Your keys, your gold',
     detail:
-      'Every GSUSD is backed by more than its value in tokenised gold, never merely one for one.',
+      'Your gold sits in smart contracts, never with us. Only you can withdraw it, unless your loan runs low and is liquidated.',
   },
   {
-    title: 'Non-custodial',
-    detail: 'You hold the keys. Collateral sits in contracts, never with us.',
+    title: 'Nothing hidden',
+    detail: 'Every vault and every gold token is on-chain, for anyone, at any time.',
   },
   {
-    title: 'Proof of reserves',
-    detail: 'Backing is verifiable on-chain, block by block, by anyone.',
-  },
-  {
-    title: 'Time-locked governance',
-    detail: 'Parameter changes wait out an on-chain timelock, 48 hours at launch.',
+    title: 'No surprise changes',
+    detail: 'Every parameter change waits 48 hours in public. The only instant power is an emergency pause.',
   },
 ];
 
@@ -111,54 +137,91 @@ export interface Step {
   detail: string;
 }
 
-export const STEPS: Step[] = [
-  {
-    number: '01',
-    title: 'Deposit gold',
-    detail:
-      'Supply tokenised gold into your own vault: PAXG at launch, with Tether Gold (XAUT) to follow once it meets published activation criteria. Each token is a claim on a troy ounce of allocated physical gold, held by its issuer.',
-  },
-  {
-    number: '02',
-    title: 'Mint GSUSD',
-    detail:
-      'Borrow GSUSD against your gold up to a safe limit. Spend it, save it or put it to work, while your gold keeps its upside.',
-  },
-  {
-    number: '03',
-    title: 'Swap for gold',
-    detail:
-      'Repay to release your own gold, or swap GSUSD for gold from the protocol’s Stability Reserve at the oracle price minus a small spread. No borrower’s vault is ever involved.',
-  },
-];
+/** The three steps of a loan, quoting the borrowing rate it is given. */
+export function steps(rate: string): Step[] {
+  return [
+    {
+      number: '1',
+      title: 'Lock your gold',
+      detail: 'Put PAXG in your own vault. Each PAXG is a claim on one troy ounce of real gold, held by Paxos.',
+    },
+    {
+      number: '2',
+      title: 'Get dollars',
+      detail: `Borrow GSUSD against your gold at ${rate} a year. Spend it, save it or put it to work.`,
+    },
+    {
+      number: '3',
+      title: 'Pay back, get your gold back',
+      detail: 'Repay whenever you like. There is no fixed term and no protocol fee to withdraw.',
+    },
+  ];
+}
 
-export interface Mechanism {
+export const HOW_IT_WORKS = {
+  title: 'Three steps. That’s it.',
+  lead: 'Your gold stays yours the whole way through.',
+} as const;
+
+/** The live backing panel. Every figure beside this copy is read from the chain. */
+export const CHECK_IT = {
+  title: 'Don’t trust us. Check it yourself.',
+  lead: 'These numbers come straight from the chain, not from us.',
+  goldLocked: 'Gold locked',
+  dollarsCreated: 'Dollars created',
+  goldPerDollar: 'Gold behind every dollar',
+  link: 'See every ounce',
+} as const;
+
+/**
+ * The one dark band on the page: the ask to add liquidity. The ledger sentence states what
+ * the ledger records and nothing else (docs/TOKEN_POLICY.md section 2): it never says or
+ * suggests that a recorded figure leads to anything.
+ */
+export const POOL_BAND = {
+  eyebrow: 'Early days',
+  title: 'Back the pool.',
+  detail:
+    'GSUSD trades against USDC on Uniswap. Add both to the pool and earn its trading fees. The deeper the pool, the closer everyone gets in and out to $1.',
+  ledgerLine: 'Liquidity in range is recorded in the Usage Ledger.',
+  primaryCta: 'Add liquidity',
+  /** Shown in place of the button by a build whose chain has no GSUSD pool. */
+  noPool: 'The GSUSD pool is on Ethereum mainnet.',
+  ledgerCta: { label: 'View the ledger', to: '/ledger' },
+} as const;
+
+export const COLLATERAL = {
+  title: 'Only gold.',
+  lead: 'Gold Standard accepts tokenised gold and nothing else.',
+  /** Added while PAXG is the one gold token the vault accepts. */
+  paxgOnly: 'Today that is PAXG from Paxos.',
+} as const;
+
+export interface PegLine {
   title: string;
-  summary: string;
   detail: string;
 }
 
-/** The three forces that hold the peg, from the protocol specification. */
-export const PEG_MECHANISMS: Mechanism[] = [
-  {
-    title: 'Over-collateralisation and liquidation',
-    summary: 'Every vault holds more gold than the GSUSD it has minted.',
-    detail:
-      'A vault needs a collateral ratio of at least 130% to mint or withdraw. If a vault falls below the 110% liquidation threshold, anyone can repay its debt and claim its gold at a discount, which keeps the system solvent without a central operator.',
-  },
-  {
-    title: 'Stability swap',
-    summary: 'GSUSD converts to protocol-owned gold at the Reserve’s quoted price, up to its capacity.',
-    detail:
-      'Anyone can swap GSUSD for gold held in the protocol’s Stability Reserve at the oracle price, minus a spread that rises as the reserve thins. That quote puts a floor under the price one spread-width below a dollar: if GSUSD trades beneath it, swapping is profitable and arbitrage pushes it back towards par. The swap draws only on protocol-owned gold, never on a borrower’s vault, and the floor holds to the depth of the reserve.',
-  },
-  {
-    title: 'Stability fee',
-    summary: 'Protocol revenue builds a buffer against shocks.',
-    detail:
-      'A per-second stability fee on debt routes revenue into a surplus buffer. That buffer starts empty, fills from fees and absorbs bad debt in a downturn as far as its balance allows.',
-  },
-];
+/** The three forces that hold the peg, one line each. docs/PEG_ARCHITECTURE.md has the detail. */
+export const PEG = {
+  title: 'How GSUSD holds $1',
+  lines: [
+    {
+      title: 'More gold than dollars.',
+      detail: 'Every vault holds more gold than it has borrowed. If one runs low, anyone can close it.',
+    },
+    {
+      title: 'Swap for gold.',
+      detail:
+        'Anyone can swap GSUSD for gold from the protocol’s reserve at the gold price, less a small fee, while the reserve holds gold, up to a daily limit.',
+    },
+    {
+      title: 'A growing buffer.',
+      detail: 'Borrowing fees build a buffer against shocks. It starts empty and fills over time.',
+    },
+  ] as PegLine[],
+  cta: { label: 'Read the full design', to: '/docs/peg-stability' },
+} as const;
 
 export interface CollateralAsset {
   symbol: 'PAXG' | 'XAUT';
@@ -190,37 +253,14 @@ export const COLLATERAL_ASSETS: CollateralAsset[] = [
   },
 ];
 
-export interface AgentPoint {
-  title: string;
-  detail: string;
-}
-
 /**
- * The agent story on the landing page. Every sentence is a property of the contracts or of
- * the published files (docs/AGENTS.md, apps/dapp/public/agents.json); nothing here promises
- * a service, an API or an integration that does not exist.
+ * The agent story on the landing page, in one sentence. It is a property of the contracts
+ * and of the published files (docs/AGENTS.md, apps/dapp/public/agents.json); the guide for
+ * agents carries the detail.
  */
 export const AGENTS = {
-  title: 'A dollar that software can verify.',
-  lead:
-    'Everything the dapp does can be done with contract calls alone. An autonomous agent, a keeper or a treasury script starts from a manifest it can check against the chain, reads every open vault from the registry and acts under rules the contracts enforce.',
-  points: [
-    {
-      title: 'Verify',
-      detail:
-        'The manifest at /agents.json lists every address and convention, with a call for each address and the exact word it must return. Fetched from this site, it lets an agent prove the set is wired together before it sends anything. The ABIs are served beside it.',
-    },
-    {
-      title: 'Read',
-      detail:
-        'The VaultRegistry lists every open vault with its collateral, debt, ratio and liquidation price. No indexer, no API and no front end in the loop.',
-    },
-    {
-      title: 'Act',
-      detail:
-        'Mint, repay, liquidate, provide to the pool and swap for reserve gold with the calls in the guide. Every refusal is a short, stable reason string.',
-    },
-  ] as AgentPoint[],
+  title: 'Built for software too.',
+  lead: 'Everything the site does, an app or an AI agent can do directly with the contracts.',
   cta: { label: 'Read the guide for agents', to: '/docs/agents' },
   manifest: { label: '/agents.json', href: '/agents.json' },
 } as const;
@@ -230,6 +270,7 @@ export interface FaqItem {
   answer: string;
 }
 
+/** The full list, as the FAQ page of the docs shows it. */
 export const FAQ: FaqItem[] = [
   {
     question: 'What is GSUSD?',
@@ -274,6 +315,70 @@ export const FAQ: FaqItem[] = [
         : 'Gold Standard targets Ethereum mainnet. This deployment runs on the Sepolia test network ahead of the mainnet launch.',
   },
 ];
+
+const answerTo = (question: string): string => FAQ.find((item) => item.question === question)?.answer ?? '';
+
+const SMALLEST_LOAN = TARGET_CHAIN_ID === ChainId.MAINNET ? '1,000 GSUSD' : '100 GSUSD on this test network';
+
+/**
+ * The ten questions of the landing page, in plain words, quoting the borrowing rate they
+ * are given. The last two keep the answers of the full list.
+ */
+export function landingFaq(rate: string): FaqItem[] {
+  return [
+    {
+      question: 'What is Gold Standard?',
+      answer:
+        'A way to borrow dollars against your gold without selling it. Lock tokenised gold, get GSUSD, pay back whenever you like.',
+    },
+    {
+      question: 'What is GSUSD?',
+      answer:
+        'The Gold Standard Dollar. A digital dollar that only exists when someone locks more gold than it is worth.',
+    },
+    {
+      question: 'What does it cost?',
+      answer: `${rate} a year on what you borrow, plus 0.05% each time you borrow. There is no protocol fee to deposit, withdraw or pay back. The rate is set by governance, and any change waits 48 hours in public.`,
+    },
+    {
+      question: 'How much can I borrow?',
+      answer: `Up to about $77 for every $100 of gold. Most people borrow less to leave room if the gold price falls. The smallest loan is ${SMALLEST_LOAN}.`,
+    },
+    {
+      question: 'What happens if the gold price falls?',
+      answer:
+        'If your gold drops below 110% of what you owe, anyone can repay your loan and take gold worth the loan plus a 5% penalty. You keep the rest. Add gold or pay back early to stay clear.',
+    },
+    {
+      question: 'Can I always get my gold back?',
+      answer:
+        'Yes, while your loan is healthy. Pay back in full and withdraw, even during a pause. There is no lock-up. You will owe a little more GSUSD than you borrowed, because of interest, so you buy the difference on the market.',
+    },
+    {
+      question: 'Who holds my gold?',
+      answer:
+        'Smart contracts, not us. Only you can withdraw from your vault, unless your loan runs low and is liquidated. PAXG itself is issued by Paxos, which holds the physical gold and can freeze tokens.',
+    },
+    {
+      question: 'How do I earn?',
+      answer:
+        'Two ways, both on the Earn page. Add GSUSD and USDC to the Uniswap pool and you earn its trading fees. Or deposit GSUSD in the stability pool, which takes on liquidated loans and receives their gold in return. That deposit is at risk and no return is promised.',
+    },
+    {
+      question: 'Can software or an AI agent use Gold Standard without the website?',
+      answer: answerTo('Can software or an AI agent use Gold Standard without the website?'),
+    },
+    {
+      question: 'Which networks are supported?',
+      answer: answerTo('Which networks are supported?'),
+    },
+  ];
+}
+
+export const FINAL_CTA = {
+  title: 'Don’t sell your gold.',
+  detail: (rate: string): string => `Borrow against it at ${rate} a year. Pay back whenever you like.`,
+} as const;
 
 /**
  * Documented protocol design parameters, sourced from docs/SPECIFICATION.md.
@@ -343,7 +448,7 @@ export const PROTOCOL_PARAMETERS: ProtocolParameter[] = [
 ];
 
 export const FOOTER = {
-  blurb: 'The dollar, back on a gold standard.',
+  blurb: BRAND.tagline,
   links: [
     { label: 'Docs', to: '/docs', internal: true },
     { label: 'Reserves', to: '/transparency', internal: true },
