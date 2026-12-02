@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TOKEN_LIST } from '@goldstandard/constants';
+import { FOOTER, X_ACCOUNT } from './app/content/site';
 import { DOC_ITEMS } from './app/docs/registry';
 import { canonicalUrl, ROUTE_DESCRIPTIONS, ROUTE_TITLES } from './app/lib/routes';
 
@@ -99,6 +100,13 @@ describe('page metadata', () => {
 	it('names a square logo of at least 112 pixels in the structured data', () => {
 		expect(indexHtml).toContain(`"logo": "${canonicalUrl('/logo-512.png')}"`);
 		expect(pngSize('logo-512.png')).toEqual([512, 512]);
+	});
+
+	it('names the same X account in the share card, the structured data and the footer', () => {
+		expect(indexHtml).toContain(`<meta name="twitter:site" content="${X_ACCOUNT.handle}" />`);
+		expect(indexHtml).toContain(`"sameAs": ["${X_ACCOUNT.url}"]`);
+		expect(X_ACCOUNT.url).toBe(`https://x.com/${X_ACCOUNT.handle.slice(1)}`);
+		expect(FOOTER.links.filter((link) => !link.internal).map((link) => link.href)).toContain(X_ACCOUNT.url);
 	});
 
 	it('links a 180 pixel touch icon for home screen shortcuts', () => {

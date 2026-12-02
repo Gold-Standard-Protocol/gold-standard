@@ -460,6 +460,12 @@ export const PROTOCOL_PARAMETERS: ProtocolParameter[] = [
   },
 ];
 
+/** The project's one account on X. The profile there links back to this site. */
+export const X_ACCOUNT = {
+  handle: '@GoldStandardUSD',
+  url: 'https://x.com/GoldStandardUSD',
+} as const;
+
 export const FOOTER = {
   blurb: BRAND.tagline,
   links: [
@@ -477,5 +483,6 @@ export const FOOTER = {
       ),
       internal: false,
     },
+    { label: 'X', href: X_ACCOUNT.url, ariaLabel: 'Gold Standard on X', internal: false },
   ],
 } as const;

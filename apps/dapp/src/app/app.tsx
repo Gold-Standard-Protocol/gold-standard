@@ -196,6 +196,7 @@ function Shell() {
                   key={link.label}
                   className="inline-flex min-h-11 min-w-11 items-center justify-center px-1.5 transition-colors hover:text-foreground"
                   href={link.href as string}
+                  aria-label={'ariaLabel' in link ? link.ariaLabel : undefined}
                   target="_blank"
                   rel="noreferrer"
                 >
