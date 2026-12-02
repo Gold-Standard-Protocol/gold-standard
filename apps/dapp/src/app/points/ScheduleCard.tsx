@@ -1,4 +1,5 @@
-import { GSUSD_POOL_URL } from '@goldstandard/constants';
+import { NavLink } from 'react-router-dom';
+import { GSUSD_POOL_URL, LIQUIDITY_FORM_PATH, LIQUIDITY_WIDGET_ENABLED } from '@goldstandard/constants';
 import type { PointsLeaderboardResponse, PointsProgram } from '@goldstandard/trpc';
 import { buttonVariants, cn } from '@goldstandard/ui';
 import { POINTS_COPY } from '../content/points';
@@ -64,16 +65,47 @@ function Rates({ program, ended }: { program: PointsProgram; ended: boolean }) {
 				{liquidityRate !== null && <p>{ended ? COPY.liquidityRuleEnded : COPY.liquidityRule}</p>}
 				<p>{perSecond}</p>
 			</div>
-			{liquidityRate !== null && !ended && GSUSD_POOL_URL && (
+			{liquidityRate !== null && !ended && <AddLiquidityLinks />}
+		</div>
+	);
+}
+
+/**
+ * Where liquidity is added. A build with the liquidity widget sends the reader to the form on
+ * the Earn page and keeps a small link to the pool's page on Uniswap; any other build links
+ * to that page alone, when its chain has a pool.
+ */
+function AddLiquidityLinks() {
+	if (!LIQUIDITY_WIDGET_ENABLED) {
+		if (!GSUSD_POOL_URL) return null;
+		return (
+			<a
+				href={GSUSD_POOL_URL}
+				target="_blank"
+				rel="noopener noreferrer"
+				data-testid="schedule-add-liquidity"
+				className={cn(buttonVariants(), 'mt-4 min-h-11 w-full sm:w-auto')}
+			>
+				{COPY.addLiquidity}
+				<span className="sr-only">{COPY.addLiquidityHint}</span>
+			</a>
+		);
+	}
+	return (
+		<div className="mt-4 flex flex-col items-start gap-x-4 gap-y-1 sm:flex-row sm:items-center">
+			<NavLink to={LIQUIDITY_FORM_PATH} data-testid="schedule-add-liquidity" className={cn(buttonVariants(), 'min-h-11 w-full sm:w-auto')}>
+				{COPY.addLiquidity}
+			</NavLink>
+			{GSUSD_POOL_URL && (
 				<a
 					href={GSUSD_POOL_URL}
 					target="_blank"
 					rel="noopener noreferrer"
-					data-testid="schedule-add-liquidity"
-					className={cn(buttonVariants(), 'mt-4 min-h-11 w-full sm:w-auto')}
+					data-testid="schedule-open-pool"
+					className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-4"
 				>
-					{COPY.addLiquidity}
-					<span className="sr-only">{COPY.addLiquidityHint}</span>
+					{COPY.openPool}
+					<span className="sr-only">{COPY.openPoolHint}</span>
 				</a>
 			)}
 		</div>

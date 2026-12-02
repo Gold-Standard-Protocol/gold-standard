@@ -136,6 +136,9 @@ export const POINTS_COPY = {
 		highest: 'The highest rate of the three.',
 		addLiquidity: 'Add liquidity',
 		addLiquidityHint: ' on Uniswap, opens in a new tab',
+		/** The small link beside the button in a build that adds liquidity on its own Earn page. */
+		openPool: 'Open the pool on Uniswap',
+		openPoolHint: ', opens in a new tab',
 		liquidityRule:
 			'A position counts at the value it holds when GSUSD trades at one dollar, and earns nothing while the pool price is outside its range.',
 		perSecond: 'Both are counted by the second.',

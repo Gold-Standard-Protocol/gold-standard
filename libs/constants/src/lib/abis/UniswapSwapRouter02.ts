@@ -1,6 +1,6 @@
 /**
- * Hand-written subset of the Uniswap SwapRouter02 ABI: the single-hop exact-input swap and
- * the deadline form of multicall that carries it.
+ * Hand-written subset of the Uniswap SwapRouter02 ABI: the single-hop exact-input and
+ * exact-output swaps and the deadline form of multicall that carries them.
  *
  * SwapRouter02 differs from the original SwapRouter: its ExactInputSingleParams carries
  * NO deadline field (deadlines go through multicall(deadline, data) instead). Passing the
@@ -41,6 +41,28 @@ export const uniswapSwapRouter02Abi = [
 		],
 		name: 'exactInputSingle',
 		outputs: [{ internalType: 'uint256', name: 'amountOut', type: 'uint256' }],
+		stateMutability: 'payable',
+		type: 'function',
+	},
+	{
+		inputs: [
+			{
+				components: [
+					{ internalType: 'address', name: 'tokenIn', type: 'address' },
+					{ internalType: 'address', name: 'tokenOut', type: 'address' },
+					{ internalType: 'uint24', name: 'fee', type: 'uint24' },
+					{ internalType: 'address', name: 'recipient', type: 'address' },
+					{ internalType: 'uint256', name: 'amountOut', type: 'uint256' },
+					{ internalType: 'uint256', name: 'amountInMaximum', type: 'uint256' },
+					{ internalType: 'uint160', name: 'sqrtPriceLimitX96', type: 'uint160' },
+				],
+				internalType: 'struct IV3SwapRouter.ExactOutputSingleParams',
+				name: 'params',
+				type: 'tuple',
+			},
+		],
+		name: 'exactOutputSingle',
+		outputs: [{ internalType: 'uint256', name: 'amountIn', type: 'uint256' }],
 		stateMutability: 'payable',
 		type: 'function',
 	},

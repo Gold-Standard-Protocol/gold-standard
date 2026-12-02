@@ -230,6 +230,10 @@ export async function depositToken(page: Page | FrameLocator): Promise<{ symbol:
 	await expect(page.getByText('Liquidation price').or(page.getByText('No active vault')).first()).toBeVisible();
 	await expect(choose.or(held)).toBeVisible();
 	if (await choose.isVisible()) {
+		// An empty vault is offered the deposit and the loan together first; the callers of this
+		// helper drive the plain deposit form.
+		const plain = page.getByRole('button', { name: 'Deposit without borrowing' });
+		if (await plain.isVisible()) await plain.click();
 		await choose.click();
 		const picker = page.getByRole('dialog');
 		await picker.getByRole('button', { name: /PAXG/ }).click();

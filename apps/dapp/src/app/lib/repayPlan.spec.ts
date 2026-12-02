@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_DEBT, closeMargin, closesWithMargin, planRepayment } from './repayPlan';
+import { MIN_DEBT, closeMargin, closeRepayment, closesWithMargin, planRepayment } from './repayPlan';
 
 const gsusd = (n: string) => BigInt(Math.round(Number(n) * 1e6)) * 10n ** 12n;
 
@@ -124,5 +124,19 @@ describe('closesWithMargin', () => {
 	it('calls an amount a close once it carries the accrual margin', () => {
 		expect(closesWithMargin(debt + closeMargin(debt), debt)).toBe(true);
 		expect(closesWithMargin(debt + closeMargin(debt) - 1n, debt)).toBe(false);
+	});
+});
+
+describe('closeRepayment', () => {
+	it('pads the debt by 0.1%, which covers the accrual margin at ordinary sizes', () => {
+		const debt = 1_000n * 10n ** 18n;
+		expect(closeRepayment(debt)).toBe(1_001n * 10n ** 18n);
+		expect(closesWithMargin(closeRepayment(debt), debt)).toBe(true);
+	});
+
+	it('never falls below the accrual margin, however small the debt', () => {
+		for (const debt of [1n, 10n ** 6n, 10n ** 12n, 3n * 10n ** 18n]) {
+			expect(closesWithMargin(closeRepayment(debt), debt)).toBe(true);
+		}
 	});
 });

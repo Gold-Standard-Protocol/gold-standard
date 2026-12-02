@@ -23,6 +23,8 @@ test.describe.serial('vault with XAUT', () => {
 	test('deposits 2 XAUT', async ({ page }) => {
 		const before = await balanceOf(env['VITE_XAUT_ADDRESS']);
 		await page.getByRole('tab', { name: 'Deposit' }).click();
+		// The vault is empty again, so the combined deposit and borrow form is on offer first.
+		await page.getByRole('button', { name: 'Deposit without borrowing' }).click();
 		await page.getByRole('button', { name: 'Choose token' }).click();
 		const picker = page.getByRole('dialog');
 		await picker.getByRole('button', { name: /XAUT/ }).click();

@@ -2,10 +2,11 @@ import { useMemo } from 'react';
 import { useChainId } from 'wagmi';
 import { useAllGoldTokens, useGsusdToken, useTokenBalance, useVaultContext } from '@goldstandard/hooks';
 import { Token } from '@goldstandard/models';
-import { canonicalAmount, checkAmount, describeAmountProblem, type AmountCheck } from '@goldstandard/utils';
+import { canonicalAmount, checkAmount, type AmountCheck } from '@goldstandard/utils';
+import { amountReason } from './vaultAmountReason';
 
 /** The mint box takes whole dollars: GoldVault's floor and ceiling are quoted in them. */
-const MINT_DECIMALS = 0;
+export const MINT_DECIMALS = 0;
 
 export interface VaultAmount {
 	check: AmountCheck;
@@ -49,14 +50,11 @@ export function useVaultAmount(): VaultAmount {
 		const check: AmountCheck =
 			tab.decimals === undefined ? { value: undefined, problem: 'empty' } : checkAmount(state.typedAmount, tab.decimals, tab.balance);
 		const canonical = check.value !== undefined && tab.decimals !== undefined ? canonicalAmount(check.value, tab.decimals) : '';
-		const reason =
-			state.typedAmount === '' || check.problem === undefined
-				? undefined
-				: check.problem === 'too-many-decimals' && state.activeTab === 'mint'
-				? 'Whole GSUSD only'
-				: check.problem === 'over-balance' && tab.over
-				? tab.over
-				: describeAmountProblem(check.problem, tab.symbol);
+		const reason = amountReason(state.typedAmount, check, {
+			symbol: tab.symbol,
+			over: tab.over,
+			wholeOnly: state.activeTab === 'mint',
+		});
 		return { check, decimals: tab.decimals, symbol: tab.symbol, canonical, reason };
 	}, [state.activeTab, state.typedAmount, depositDecimals, depositToken, depositBalance, gsusdBalance, collateralDecimals, collateralSymbol, position.position?.collateralAmount]);
 }

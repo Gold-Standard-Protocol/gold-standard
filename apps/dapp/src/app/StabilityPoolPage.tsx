@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom';
-import { GSUSD_POOL_URL } from '@goldstandard/constants';
+import { GSUSD_POOL_URL, LIQUIDITY_WIDGET_ENABLED } from '@goldstandard/constants';
 import { Card, CardContent, buttonVariants } from '@goldstandard/ui';
 import { EARN_COPY } from './content/earn';
 import { Reveal } from './components/Reveal';
 import { SectionHeader } from './components/marketing/Section';
 import { PoolPositionCard } from './components/pool/PoolPositionCard';
 import { PoolActionTabs } from './components/pool/PoolActionTabs';
+import { LiquiditySection } from './components/liquidity/LiquiditySection';
 
 interface PoolPoint {
   numeral: string;
@@ -35,9 +36,10 @@ const HOW_IT_WORKS: PoolPoint[] = [
 ];
 
 /**
- * The second way to earn: liquidity in the GSUSD pool on Uniswap. The position is opened on
- * Uniswap itself, so this section explains it and links out; a build whose chain has no
- * pool says so and shows no button.
+ * The second way to earn: liquidity in the GSUSD pool on Uniswap. In a build without the
+ * liquidity widget the position is opened on Uniswap itself, so this section explains it and
+ * links out; a build whose chain has no pool says so and shows no button. A build with the
+ * widget shows LiquiditySection in its place.
  */
 function UniswapLiquidity() {
   const copy = EARN_COPY.liquidity;
@@ -136,7 +138,7 @@ export default function StabilityPoolPage() {
         <PoolActionTabs />
       </Reveal>
 
-      <UniswapLiquidity />
+      {LIQUIDITY_WIDGET_ENABLED ? <LiquiditySection /> : <UniswapLiquidity />}
     </div>
   );
 }

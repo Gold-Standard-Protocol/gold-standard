@@ -171,6 +171,62 @@ describe('checkBuildEnv on a mainnet build', () => {
 		]);
 	});
 
+	it('admits the USDC route when its router, quoter and market token are all set', () => {
+		const usdc = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+		const route = { VITE_GSUSD_MARKET_TOKEN: usdc, VITE_USDC_ROUTE_ROUTER: addressFor(50), VITE_USDC_ROUTE_QUOTER: addressFor(51) };
+		expect(mainnet(route).problems).toEqual([]);
+		// With the market tab off, as the launch build is.
+		expect(mainnet({ ...route, VITE_UNISWAP_ROUTER: undefined, VITE_UNISWAP_QUOTER: undefined }).problems).toEqual([]);
+	});
+
+	it('lets the USDC route share Uniswap\'s router and quoter with the market tab, and nothing else', () => {
+		const usdc = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+		const shared = { VITE_GSUSD_MARKET_TOKEN: usdc, VITE_USDC_ROUTE_ROUTER: addressFor(40), VITE_USDC_ROUTE_QUOTER: addressFor(41) };
+		expect(mainnet(shared).problems).toEqual([]);
+		expect(mainnet({ ...shared, VITE_USDC_ROUTE_ROUTER: addressFor(41) }).problems).toEqual([
+			expect.stringContaining('VITE_USDC_ROUTE_ROUTER holds the same address as VITE_UNISWAP_QUOTER'),
+			expect.stringContaining('VITE_USDC_ROUTE_QUOTER holds the same address as VITE_USDC_ROUTE_ROUTER'),
+		]);
+		expect(mainnet({ ...shared, VITE_USDC_ROUTE_QUOTER: addressFor(0) }).problems).toEqual([
+			expect.stringContaining('VITE_USDC_ROUTE_QUOTER holds the same address as VITE_GOLD_VAULT_ADDRESS'),
+		]);
+	});
+
+	it('refuses a USDC route with one of its three addresses missing', () => {
+		const usdc = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+		expect(mainnet({ VITE_USDC_ROUTE_ROUTER: addressFor(50) }).problems).toEqual([
+			expect.stringContaining('VITE_USDC_ROUTE_QUOTER and VITE_GSUSD_MARKET_TOKEN are unset; paying with USDC needs'),
+		]);
+		expect(mainnet({ VITE_USDC_ROUTE_ROUTER: addressFor(50), VITE_USDC_ROUTE_QUOTER: addressFor(51) }).problems).toEqual([
+			expect.stringContaining('VITE_GSUSD_MARKET_TOKEN is unset; paying with USDC needs'),
+		]);
+		expect(mainnet({ VITE_GSUSD_MARKET_TOKEN: usdc, VITE_USDC_ROUTE_QUOTER: 'quoter' }).problems).toEqual([
+			expect.stringContaining('VITE_USDC_ROUTE_QUOTER "quoter" is not a valid address'),
+			expect.stringContaining('VITE_USDC_ROUTE_ROUTER is unset; paying with USDC needs'),
+		]);
+	});
+
+	it('admits the liquidity widget when its position manager and the market token are both set', () => {
+		const usdc = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+		const manager = '0xC36442b4a4522E871399CD717aBDD847Ab11FE88';
+		expect(mainnet({ VITE_GSUSD_MARKET_TOKEN: usdc, VITE_LP_POSITION_MANAGER: manager }).problems).toEqual([]);
+		// Unset, nothing is asked of it.
+		expect(mainnet({ VITE_LP_POSITION_MANAGER: undefined }).problems).toEqual([]);
+	});
+
+	it('refuses a position manager that is malformed, repeats another contract or comes without the market token', () => {
+		const usdc = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
+		expect(mainnet({ VITE_GSUSD_MARKET_TOKEN: usdc, VITE_LP_POSITION_MANAGER: '0xC364' }).problems).toEqual([
+			expect.stringContaining('VITE_LP_POSITION_MANAGER "0xC364" is not a valid address'),
+		]);
+		expect(mainnet({ VITE_GSUSD_MARKET_TOKEN: usdc, VITE_LP_POSITION_MANAGER: addressFor(40) }).problems).toEqual([
+			expect.stringContaining('VITE_LP_POSITION_MANAGER holds the same address as VITE_UNISWAP_ROUTER'),
+		]);
+		expect(mainnet({ VITE_LP_POSITION_MANAGER: addressFor(60) }).problems).toEqual([
+			expect.stringContaining('VITE_GSUSD_MARKET_TOKEN is unset; adding liquidity in the app needs'),
+		]);
+	});
+
 	it('checks the token GSUSD trades against only when it is set, and never lets it be GSUSD', () => {
 		const usdc = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
 		expect(mainnet({ VITE_GSUSD_MARKET_TOKEN: undefined }).problems).toEqual([]);

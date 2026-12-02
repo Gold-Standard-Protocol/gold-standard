@@ -56,6 +56,14 @@ export const UNISWAP: Record<number, UniswapAddresses> = {
   },
 };
 
+/**
+ * Mainnet USDC, the token GSUSD is paired with in the official Uniswap v3 pool (0.05% tier).
+ * The dapp's VITE_GSUSD_MARKET_TOKEN.
+ */
+export const MAINNET_USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
+/** The fee tier of the official GSUSD/USDC pool, in hundredths of a basis point: 0.05%. */
+export const GSUSD_USDC_POOL_FEE = "500";
+
 export const CHAIN_NAMES: Record<number, string> = {
   [MAINNET_CHAIN_ID]: "mainnet",
   [SEPOLIA_CHAIN_ID]: "sepolia",

@@ -7,12 +7,17 @@ export * from './lib/abis/SurplusBuffer'
 export * from './lib/abis/VaultRegistry'
 export * from './lib/abis/UniswapQuoterV2'
 export * from './lib/abis/UniswapSwapRouter02'
+export * from './lib/abis/UniswapV3Liquidity'
 export * from './lib/targetChain';
 export * from './lib/goldVault';
 // Uniswap v3 quoter/router addresses and the pool fee tier for the market swap leg
 export * from './lib/dex';
 // The outside market's buy link and the token list a build publishes
 export * from './lib/market';
+// Paying with USDC: the router, quoter and pool fee of the GSUSD/USDC route
+export * from './lib/usdcRoute';
+// The liquidity widget: the position manager, the price band and its tolerances
+export * from './lib/liquidity';
 export * from './lib/tokenList';
 export * from './lib/tokens';
 // The canonical mainnet gold tokens, the RPC list parser and the build environment checks.

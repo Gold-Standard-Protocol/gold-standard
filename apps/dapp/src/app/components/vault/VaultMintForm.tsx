@@ -17,23 +17,8 @@ import { riskRatios } from '../../lib/riskDefaults';
 import { PositionSummary } from './PositionSummary';
 import { AmountReason } from './AmountReason';
 import { useVaultAmount } from './useVaultAmount';
+import { limitExplanation } from './mintLimit';
 import { TokenPill } from '../TokenPill';
-
-/** Explains which limit is binding, so the number is not just an unexplained ceiling. */
-const limitExplanation = (limit: string, minDebtLabel: string): string => {
-	switch (limit) {
-		case 'ratio':
-			return 'set by your collateral ratio';
-		case 'per-block cap':
-			return 'set by the protocol per-block mint cap';
-		case 'debt ceiling':
-			return 'set by this collateral debt ceiling';
-		case 'minimum debt':
-			return `nothing, because a vault must owe at least ${minDebtLabel}`;
-		default:
-			return 'set by protocol rules';
-	}
-};
 
 export function VaultMintForm() {
 	const { state, position, fees, goldPrice, chainId, collateralDecimals } = useVaultContext();

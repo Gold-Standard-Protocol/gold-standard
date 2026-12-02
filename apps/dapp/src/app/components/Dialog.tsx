@@ -371,6 +371,9 @@ const useDialog = <T extends DialogType>(type: T): UseDialog<T> => {
 };
 
 export {
+  captureFocus,
+  focusReturnTarget,
+  type ReturnFocus,
   DialogConfirm,
   DialogProvider,
   DialogReview,

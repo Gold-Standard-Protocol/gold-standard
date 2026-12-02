@@ -35,6 +35,17 @@ export function closesWithMargin(amount: bigint, currentDebt: bigint): boolean {
 	return amount >= currentDebt + closeMargin(currentDebt);
 }
 
+/**
+ * The repayment a full close sends: the debt padded by 0.1%, or by the accrual margin where
+ * that is larger. The contract caps what it takes at the debt in the confirming block, so the
+ * pad costs nothing; it only has to be held. Pure.
+ */
+export function closeRepayment(currentDebt: bigint): bigint {
+	const padded = (currentDebt * 1001n) / 1000n;
+	const closeNeeds = currentDebt + closeMargin(currentDebt);
+	return padded > closeNeeds ? padded : closeNeeds;
+}
+
 export interface RepayPlan {
 	/** The largest amount that will actually succeed. */
 	amount: bigint;
@@ -86,8 +97,7 @@ export function planRepayment(
 	const margin = closeMargin(currentDebt);
 	const closeNeeds = currentDebt + margin;
 	if (balance >= closeNeeds) {
-		const padded = (currentDebt * 1001n) / 1000n;
-		const fullClose = padded > closeNeeds ? padded : closeNeeds;
+		const fullClose = closeRepayment(currentDebt);
 		const amount = balance < fullClose ? balance : fullClose;
 		return { amount, closes: true, blocked: false, shortToClose: 0n };
 	}

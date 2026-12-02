@@ -33,7 +33,26 @@ export const REQUIRED_MAINNET_ADDRESS_VARIABLES = [
 ] as const;
 
 /** Addresses the bundle works without, but which must be real addresses when they are set. */
-const OPTIONAL_ADDRESS_VARIABLES = ['VITE_UNISWAP_ROUTER', 'VITE_UNISWAP_QUOTER', 'VITE_GSUSD_MARKET_TOKEN'] as const;
+const OPTIONAL_ADDRESS_VARIABLES = [
+	'VITE_UNISWAP_ROUTER',
+	'VITE_UNISWAP_QUOTER',
+	'VITE_GSUSD_MARKET_TOKEN',
+	'VITE_USDC_ROUTE_ROUTER',
+	'VITE_USDC_ROUTE_QUOTER',
+	'VITE_LP_POSITION_MANAGER',
+] as const;
+
+/**
+ * Paying with USDC (usdcRoute.ts) uses Uniswap's router and quoter, as the market tab does, so
+ * each of its variables may hold the address of its market tab twin and of nothing else.
+ */
+const SHARED_ADDRESS_TWINS: Readonly<Record<string, string>> = {
+	VITE_USDC_ROUTE_ROUTER: 'VITE_UNISWAP_ROUTER',
+	VITE_USDC_ROUTE_QUOTER: 'VITE_UNISWAP_QUOTER',
+};
+
+/** The three addresses the USDC route needs; it is off unless all of them are set. */
+const USDC_ROUTE_VARIABLES = ['VITE_USDC_ROUTE_ROUTER', 'VITE_USDC_ROUTE_QUOTER', 'VITE_GSUSD_MARKET_TOKEN'] as const;
 
 /** The token overrides a mainnet build may carry only when they name the canonical token. */
 const CANONICAL_MAINNET_TOKENS = [
@@ -171,19 +190,48 @@ const setContractAddresses = (env: BuildEnv): readonly NamedAddress[] =>
 /**
  * Each protocol contract, the Uniswap router, the Uniswap quoter and the token GSUSD trades
  * against on the outside market is a different contract, and none of them is a gold token. One address pasted into two variables is refused, naming
- * the variable and the first holder of the same address.
+ * the variable and the first holder of the same address. The USDC route's router and quoter
+ * are the one exception: each may repeat its market tab twin (SHARED_ADDRESS_TWINS).
  */
 const duplicateAddressProblems = (env: BuildEnv): readonly string[] => {
 	const contracts = setContractAddresses(env);
 	return contracts.flatMap(({ name, address }, index) => {
 		const earlier = [...BUNDLED_TOKEN_ADDRESSES, ...contracts.slice(0, index)].find(
-			(other) => other.address === address
+			(other) => other.address === address && SHARED_ADDRESS_TWINS[name] !== other.name
 		);
 		return earlier === undefined
 			? []
 			: [`${name} holds the same address as ${earlier.name}; every contract variable needs its own address.`];
 	});
 };
+
+/**
+ * The route is one switch made of three addresses. A build that sets its router or its quoter
+ * means to offer it, and with one of the three missing the dapp would leave it out without a
+ * word; the market token alone is fine, since it also serves the link to the outside market.
+ */
+const usdcRouteProblems = (env: BuildEnv): readonly string[] => {
+	const wanted = valueOf(env, 'VITE_USDC_ROUTE_ROUTER') !== '' || valueOf(env, 'VITE_USDC_ROUTE_QUOTER') !== '';
+	if (!wanted) return [];
+	const missing = USDC_ROUTE_VARIABLES.filter((key) => valueOf(env, key) === '');
+	return missing.length === 0
+		? []
+		: [
+				`${missing.join(' and ')} ${missing.length === 1 ? 'is' : 'are'} unset; paying with USDC needs VITE_USDC_ROUTE_ROUTER, VITE_USDC_ROUTE_QUOTER and VITE_GSUSD_MARKET_TOKEN together. Set all three or remove them.`,
+			];
+};
+
+/**
+ * The liquidity widget (liquidity.ts) opens positions in the pool GSUSD shares with its market
+ * token. A build that names the position manager means to offer the widget, and without the
+ * market token the dapp would leave it out without a word.
+ */
+const liquidityWidgetProblems = (env: BuildEnv): readonly string[] =>
+	valueOf(env, 'VITE_LP_POSITION_MANAGER') !== '' && valueOf(env, 'VITE_GSUSD_MARKET_TOKEN') === ''
+		? [
+				'VITE_GSUSD_MARKET_TOKEN is unset; adding liquidity in the app needs VITE_LP_POSITION_MANAGER and VITE_GSUSD_MARKET_TOKEN together. Set both or remove VITE_LP_POSITION_MANAGER.',
+			]
+		: [];
 
 const tokenProblems = (env: BuildEnv): readonly string[] =>
 	CANONICAL_MAINNET_TOKENS.flatMap(({ variable, symbol, address }) => {
@@ -275,6 +323,8 @@ const mainnetProblems = (input: BuildEnvInput, unfilled: readonly string[]): rea
 		...requiredAddressProblems(env),
 		...optionalAddressProblems(env),
 		...duplicateAddressProblems(env),
+		...usdcRouteProblems(env),
+		...liquidityWidgetProblems(env),
 		...tokenProblems(env),
 	].filter((problem) => !flagged(problem));
 };

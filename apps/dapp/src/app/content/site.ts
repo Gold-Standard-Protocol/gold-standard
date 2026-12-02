@@ -196,6 +196,8 @@ export const POOL_BAND = {
       : `Liquidity in range earns ${rate} in the points program.`;
   },
   primaryCta: 'Add liquidity',
+  /** The small link beside the button in a build that adds liquidity on its own Earn page. */
+  poolLink: 'Open the pool on Uniswap',
   /** Shown in place of the button by a build whose chain has no GSUSD pool. */
   noPool: 'The GSUSD pool is on Ethereum mainnet.',
   pointsCta: { label: 'View points', to: '/points' },

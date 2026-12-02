@@ -8,7 +8,8 @@
  *   3. a real Uniswap v3 from vendored artifacts with a seeded GSUSD/PAXG pool, a seeded
  *      reserve, a deployer vault and a liquidation victim's vault, so every page and
  *      every flow has state,
- *   4. the test wallet (the node's account #1) funded with PAXG, XAUT and GSUSD,
+ *   4. the test wallet (the node's account #1) funded with PAXG, XAUT and GSUSD, and a
+ *      GSUSD/USDC pool with USDC in that wallet, for buying GSUSD with USDC,
  *   5. the API on 3334 against this chain, in its own Redis namespace, with the
  *      indexer at zero confirmations and the usage ledger switched on
  *      (E2E_API_URL points at an API you run instead),
@@ -266,6 +267,14 @@ async function main() {
 		FUND_GSUSD: '5000',
 	});
 	for (const line of funded.trim().split('\n')) log(line);
+	// The outside market the repay tab buys GSUSD on (17-buy-gsusd-to-close.spec.ts).
+	const market = run('seeding the GSUSD/USDC market', ['scripts/seed-e2e-usdc-market.ts', '--network', 'e2e'], {
+		LP_ADDRESS: LIQUIDITY_PROVIDER,
+		E2E_WALLET: WALLET,
+		MARKET_DEPTH: '20000',
+		FUND_USDC: '10000',
+	});
+	for (const line of market.trim().split('\n')) log(line);
 	const victim = run('opening the liquidation victim vault', ['scripts/e2e-victim.ts', '--network', 'e2e'], {
 		E2E_VICTIM: VICTIM,
 		VICTIM_PAXG: '0.5',
@@ -304,6 +313,13 @@ async function main() {
 		VITE_UNISWAP_ROUTER: snap.config.uniswap.router,
 		VITE_UNISWAP_QUOTER: snap.config.uniswap.quoter,
 		VITE_DEX_POOL_FEE: String(snap.config.uniswap.poolFee),
+		// Paying with USDC: the same router and quoter, against the GSUSD/USDC pool.
+		VITE_GSUSD_MARKET_TOKEN: snap.config.usdcMarket.token,
+		VITE_USDC_ROUTE_ROUTER: snap.config.uniswap.router,
+		VITE_USDC_ROUTE_QUOTER: snap.config.uniswap.quoter,
+		VITE_USDC_ROUTE_POOL_FEE: String(snap.config.usdcMarket.poolFee),
+		// Adding liquidity on the Earn page (the liquidity spec): the same pool, through the position manager.
+		VITE_LP_POSITION_MANAGER: snap.config.uniswap.positionManager,
 		// The points page is built into the end-to-end dapp (15-points.spec.ts).
 		VITE_LEDGER_ENABLED: 'true',
 		// Not a VITE_ variable, so the bundle never sees it: 15-points.spec.ts uses it to drop the

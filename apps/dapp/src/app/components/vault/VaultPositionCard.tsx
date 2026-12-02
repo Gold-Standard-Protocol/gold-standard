@@ -206,7 +206,8 @@ function PositionCard() {
 	if (!position.hasPosition || !pos) {
 		return (
 			<Card>
-				<CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+				{/* sm:py-10 as well: the card's own sm:pt-0 would otherwise put the badge against the top edge. */}
+				<CardContent className="flex flex-col items-center gap-3 py-10 text-center sm:py-10">
 					<div className="grid h-12 w-12 place-items-center rounded-full border border-gold-200 bg-gold-50 text-primary">
 						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
 							<path

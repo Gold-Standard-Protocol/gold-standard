@@ -1,6 +1,8 @@
-import { Card, Tabs, TabsList, TabsTrigger, TabsContent } from '@goldstandard/ui';
-import { useVaultContext, useVaultStateActions } from '@goldstandard/hooks';
+import { useEffect, useState } from 'react';
+import { Button, Card, Tabs, TabsList, TabsTrigger, TabsContent } from '@goldstandard/ui';
+import { useCallPlan, useVaultContext, useVaultStateActions } from '@goldstandard/hooks';
 import type { VaultActionType } from '@goldstandard/hooks';
+import { VaultDepositBorrowForm } from './VaultDepositBorrowForm';
 import { VaultDepositForm } from './VaultDepositForm';
 import { VaultMintForm } from './VaultMintForm';
 import { VaultRepayForm } from './VaultRepayForm';
@@ -30,11 +32,26 @@ const tabs: { value: VaultActionType; label: string; hint: string }[] = [
 	},
 ];
 
+/** The deposit tab's line while it offers the deposit and the loan together. */
+const DEPOSIT_AND_BORROW_HINT = 'Deposit tokenised gold and borrow GSUSD against it in one go.';
+
 export function VaultActionTabs() {
-	const { state } = useVaultContext();
+	const { state, position, userAddress } = useVaultContext();
 	const { setActiveTab } = useVaultStateActions();
 
-	const activeHint = tabs.find((tab) => tab.value === state.activeTab)?.hint;
+	// A wallet with no vault has to deposit before it can mint, so its deposit tab offers both
+	// together. A vault that holds anything keeps the separate forms, and so does a position
+	// that has not been read yet or could not be: nothing is assumed empty.
+	const firstLoan = !userAddress || (position.position !== undefined && !position.hasPosition);
+	const [depositOnly, setDepositOnly] = useState(false);
+	// The choice belongs to the wallet that made it.
+	useEffect(() => setDepositOnly(false), [userAddress]);
+	// The run lives here and not in the form: its deposit opens the vault while its dialog is
+	// still open, and the form must stay on the page until that dialog is closed.
+	const plan = useCallPlan();
+	const together = state.activeTab === 'deposit' && (plan.state.phase !== 'idle' || (firstLoan && !depositOnly));
+
+	const activeHint = together ? DEPOSIT_AND_BORROW_HINT : tabs.find((tab) => tab.value === state.activeTab)?.hint;
 
 	return (
 		<Card className="p-4 sm:p-5">
@@ -61,7 +78,7 @@ export function VaultActionTabs() {
 				)}
 
 				<TabsContent value="deposit" className="mt-5">
-					<VaultDepositForm />
+					{together ? <VaultDepositBorrowForm plan={plan} onDepositOnly={() => setDepositOnly(true)} /> : <VaultDepositForm />}
 				</TabsContent>
 				<TabsContent value="mint" className="mt-5">
 					<VaultMintForm />
@@ -74,9 +91,16 @@ export function VaultActionTabs() {
 				</TabsContent>
 			</Tabs>
 
-			<div className="mt-5">
-				<VaultButton />
-			</div>
+			{!together && (
+				<div className="mt-5 flex flex-col gap-2">
+					<VaultButton />
+					{state.activeTab === 'deposit' && firstLoan && (
+						<Button variant="link" size="sm" className="min-h-11 self-center" onClick={() => setDepositOnly(false)}>
+							Deposit and borrow together
+						</Button>
+					)}
+				</div>
+			)}
 		</Card>
 	);
 }

@@ -14,6 +14,10 @@ export * from './lib/stabilityPool'
 export * from './lib/stability'
 // Market swap hooks (Uniswap v3): quotes via QuoterV2 simulation, exactInputSingle writes, DEX maths
 export * from './lib/dex'
+// Paying with USDC: multi-call plans and the runner that sends them
+export * from './lib/payWithUsdc'
+// The liquidity widget: tick and amount maths, the calls and the reads of the GSUSD pool
+export * from './lib/liquidity'
 
 // Protocol-wide stats (marketing + transparency)
 export * from './lib/protocol/useGoldPrices'

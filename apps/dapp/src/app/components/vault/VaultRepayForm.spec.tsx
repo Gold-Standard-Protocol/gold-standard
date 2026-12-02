@@ -8,7 +8,16 @@ const DEBT = 1_000n * E18;
 const state = vi.hoisted(() => ({
 	balance: undefined as bigint | undefined,
 	originationFee: { bps: 5n as bigint | undefined, exempt: false as boolean | undefined },
+	routeOn: false,
 }));
+
+vi.mock('@goldstandard/constants', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@goldstandard/constants')>()),
+	getUsdcRoute: () => (state.routeOn ? {} : undefined),
+}));
+
+// Buying the shortfall has its own tests (BuyGsusdToClose.spec.tsx).
+vi.mock('./BuyGsusdToClose', () => ({ BuyGsusdToClose: () => null }));
 
 vi.mock('./useVaultAmount', () => ({
 	useVaultAmount: () => ({ reason: undefined, check: { value: undefined } }),
@@ -38,6 +47,16 @@ describe('VaultRepayForm close and shortfall', () => {
 	beforeEach(() => {
 		state.balance = undefined;
 		state.originationFee = { bps: 5n, exempt: false };
+		state.routeOn = false;
+	});
+
+	it('keeps the shortfall text short in a build that can buy the GSUSD on the spot', () => {
+		state.routeOn = true;
+		state.balance = 2n * E18;
+		render(<VaultRepayForm />);
+		expect(screen.getByText(/You hold less GSUSD than it takes to close this vault/)).toBeTruthy();
+		expect(screen.getByText('Minting more will not close the gap')).toBeTruthy();
+		expect(screen.queryByText(/acquire that GSUSD elsewhere/)).toBeNull();
 	});
 
 	it('does not offer Close position when the balance only just covers the debt', () => {

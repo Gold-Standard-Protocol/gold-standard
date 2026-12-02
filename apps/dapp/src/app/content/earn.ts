@@ -23,4 +23,17 @@ export const EARN_COPY = {
 		noPool: 'The GSUSD pool is on Ethereum mainnet. This build has no pool to link to.',
 		guide: { label: 'Read the step-by-step guide', to: '/docs/simple-guide' },
 	},
+	/**
+	 * The same section in a build that carries the liquidity widget: the position is opened,
+	 * listed and removed on this page. Sentences that carry a figure or a token's symbol are
+	 * built in components/liquidity/liquidityWording.ts, from what the chain returns.
+	 */
+	liquidityWidget: {
+		title: 'Liquidity on Uniswap',
+		lead: 'GSUSD trades against USDC in a Uniswap v3 pool. Add both tokens here and you earn the pool’s trading fees on the trades your position fills.',
+		formTitle: 'Add liquidity',
+		positionsTitle: 'Your positions',
+		poolLink: 'Open the pool on Uniswap',
+		poolLinkHint: ', opens in a new tab',
+	},
 } as const;

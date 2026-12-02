@@ -126,6 +126,72 @@ describe("Service environment blocks (scripts/print-service-env.ts)", function (
     expect(serviceEnv(snapshot, { dexMarket: false }).dapp).to.equal(serviceEnv(snapshot).dapp);
   });
 
+  it("leaves paying with USDC off on mainnet by default, with a comment that says how to turn it on", function () {
+    const block = serviceEnv(snapshot).dapp;
+    const dapp = entries(block);
+    for (const key of ["VITE_GSUSD_MARKET_TOKEN", "VITE_USDC_ROUTE_ROUTER", "VITE_USDC_ROUTE_QUOTER", "VITE_USDC_ROUTE_POOL_FEE"]) {
+      expect(dapp, key).to.not.have.property(key);
+    }
+    expect(block).to.include("# Paying with USDC off");
+    expect(block).to.include("USDC_ROUTE set to 1");
+    for (const line of block.trim().split("\n")) expect(line).to.match(/^(#\s|[A-Z0-9_]+=)/);
+  });
+
+  it("prints the USDC route on mainnet when asked, without turning the market tab on", function () {
+    const block = serviceEnv(snapshot, { usdcRoute: true }).dapp;
+    const dapp = entries(block);
+    expect(dapp.VITE_GSUSD_MARKET_TOKEN).to.equal("0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48");
+    expect(dapp.VITE_USDC_ROUTE_ROUTER).to.equal(UNISWAP[1].router);
+    expect(dapp.VITE_USDC_ROUTE_QUOTER).to.equal(UNISWAP[1].quoter);
+    expect(dapp.VITE_USDC_ROUTE_POOL_FEE).to.equal("500");
+    expect(block).to.include("# Paying with USDC on");
+    for (const key of ["VITE_UNISWAP_ROUTER", "VITE_UNISWAP_QUOTER", "VITE_DEX_POOL_FEE"]) expect(dapp, key).to.not.have.property(key);
+    expect(serviceEnv(snapshot, { usdcRoute: false }).dapp).to.equal(serviceEnv(snapshot).dapp);
+  });
+
+  it("prints no USDC route on Sepolia, which has no GSUSD/USDC pool", function () {
+    const sepoliaSnapshot = { ...snapshot, chainId: 11155111 };
+    expect(serviceEnv(sepoliaSnapshot, { usdcRoute: true }).dapp).to.equal(serviceEnv(sepoliaSnapshot).dapp);
+    expect(serviceEnv(sepoliaSnapshot).dapp).to.not.include("USDC_ROUTE");
+  });
+
+  it("leaves adding liquidity in the app off on mainnet by default, with a comment that says how to turn it on", function () {
+    const block = serviceEnv(snapshot).dapp;
+    expect(entries(block)).to.not.have.property("VITE_LP_POSITION_MANAGER");
+    expect(block).to.not.include(UNISWAP[1].positionManager);
+    expect(block).to.include("# Adding liquidity in the app off");
+    expect(block).to.include("LP_WIDGET set to 1");
+    for (const line of block.trim().split("\n")) expect(line).to.match(/^(#\s|[A-Z0-9_]+=)/);
+    expect(serviceEnv(snapshot, { lpWidget: false }).dapp).to.equal(block);
+  });
+
+  it("prints the position manager, the paired token and the fee tier on mainnet when asked", function () {
+    const block = serviceEnv(snapshot, { lpWidget: true }).dapp;
+    const dapp = entries(block);
+    expect(dapp.VITE_LP_POSITION_MANAGER).to.equal("0xC36442b4a4522E871399CD717aBDD847Ab11FE88");
+    expect(dapp.VITE_GSUSD_MARKET_TOKEN).to.equal("0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48");
+    expect(dapp.VITE_USDC_ROUTE_POOL_FEE).to.equal("500");
+    expect(block).to.include("# Adding liquidity in the app on");
+    // It turns on neither the market tab nor paying with USDC.
+    for (const key of ["VITE_UNISWAP_ROUTER", "VITE_UNISWAP_QUOTER", "VITE_USDC_ROUTE_ROUTER", "VITE_USDC_ROUTE_QUOTER"]) expect(dapp, key).to.not.have.property(key);
+    for (const line of block.trim().split("\n")) expect(line).to.match(/^(#\s|[A-Z0-9_]+=)/);
+  });
+
+  it("prints the paired token and the fee tier once when paying with USDC is on as well", function () {
+    const block = serviceEnv(snapshot, { lpWidget: true, usdcRoute: true }).dapp;
+    const count = (key: string) => block.split("\n").filter((line) => line.startsWith(`${key}=`)).length;
+    expect(count("VITE_GSUSD_MARKET_TOKEN")).to.equal(1);
+    expect(count("VITE_USDC_ROUTE_POOL_FEE")).to.equal(1);
+    expect(count("VITE_LP_POSITION_MANAGER")).to.equal(1);
+    expect(entries(block).VITE_USDC_ROUTE_ROUTER).to.equal(UNISWAP[1].router);
+  });
+
+  it("prints no liquidity widget on Sepolia, which has no GSUSD/USDC pool", function () {
+    const sepoliaSnapshot = { ...snapshot, chainId: 11155111 };
+    expect(serviceEnv(sepoliaSnapshot, { lpWidget: true }).dapp).to.equal(serviceEnv(sepoliaSnapshot).dapp);
+    expect(serviceEnv(sepoliaSnapshot).dapp).to.not.include("LP_WIDGET");
+  });
+
   it("asks for one or two comma-separated https endpoints in the mainnet browser RPC variable", function () {
     const dapp = entries(serviceEnv(snapshot).dapp);
     expect(dapp.VITE_MAINNET_RPC_URL).to.match(/^<fill in: one or two comma-separated https mainnet RPC endpoints/);

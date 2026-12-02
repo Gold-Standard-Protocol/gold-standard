@@ -14,7 +14,7 @@
  * creates it, always carries them.
  */
 import { isAddress } from "ethers";
-import { CHAIN_NAMES, MAINNET_CHAIN_ID, UNISWAP } from "./mainnetAddresses";
+import { CHAIN_NAMES, GSUSD_USDC_POOL_FEE, MAINNET_CHAIN_ID, MAINNET_USDC, UNISWAP } from "./mainnetAddresses";
 
 /**
  * The origins the dapp is served from at launch, the canonical address first: the ENS gateway,
@@ -82,6 +82,18 @@ export interface ServiceEnvOptions {
    */
   dexMarket?: boolean;
   /**
+   * Mainnet only: print the variables that let a borrower buy the GSUSD a vault close is
+   * short of with USDC, on the official GSUSD/USDC pool (USDC_ROUTE=1). Set it only while
+   * that pool holds liquidity. Sepolia has no such pool and never prints them.
+   */
+  usdcRoute?: boolean;
+  /**
+   * Mainnet only: print the variables that let the Earn page open, list and remove positions
+   * in the official GSUSD/USDC pool (LP_WIDGET=1). Set it only once that pool exists. Sepolia
+   * has no such pool and never prints them.
+   */
+  lpWidget?: boolean;
+  /**
    * Unix seconds of the deployment block, which is where the Usage Ledger starts recording
    * (docs/TOKEN_POLICY.md section 2: from the first block). The printer reads it from the
    * chain; without it the line is printed as a placeholder to fill in.
@@ -131,6 +143,61 @@ function dexBlock(snap: ServiceEnvSnapshot, dexMarket: boolean): string {
   );
 }
 
+/**
+ * Paying with USDC: the token GSUSD is paired with and Uniswap's router and quoter under the
+ * route's own names, or on mainnet without `usdcRoute` the comment that says how to turn it
+ * on. The route is independent of the market tab: it needs the GSUSD/USDC pool, not a
+ * GSUSD/PAXG one. Nothing is printed off mainnet, where no such pool exists.
+ */
+function usdcRouteBlock(snap: ServiceEnvSnapshot, usdcRoute: boolean): string {
+  if (snap.chainId !== MAINNET_CHAIN_ID) return "";
+  if (!usdcRoute) {
+    return (
+      comment("Paying with USDC off: VITE_GSUSD_MARKET_TOKEN, VITE_USDC_ROUTE_ROUTER, VITE_USDC_ROUTE_QUOTER and VITE_USDC_ROUTE_POOL_FEE are left out.") +
+      comment("With them the repay tab lets a borrower short of GSUSD buy it with USDC on the official GSUSD/USDC pool, and the swap page links to that pool.") +
+      comment("Print this block again with USDC_ROUTE set to 1 while that pool holds liquidity, and rebuild the dapp.")
+    );
+  }
+  const uniswap = UNISWAP[snap.chainId];
+  return (
+    comment("Paying with USDC on (USDC_ROUTE set to 1): the repay tab can buy the GSUSD a close is short of on the GSUSD/USDC 0.05% Uniswap v3 pool. Build with these only while that pool holds liquidity.") +
+    lines([
+      ["VITE_GSUSD_MARKET_TOKEN", MAINNET_USDC],
+      ["VITE_USDC_ROUTE_ROUTER", uniswap.router],
+      ["VITE_USDC_ROUTE_QUOTER", uniswap.quoter],
+      ["VITE_USDC_ROUTE_POOL_FEE", GSUSD_USDC_POOL_FEE],
+    ])
+  );
+}
+
+/**
+ * Adding liquidity in the app: Uniswap's position manager under the widget's own name, with
+ * the token GSUSD is paired with and the pool's fee tier, or on mainnet without `lpWidget` the
+ * comment that says how to turn it on. The widget reads the paired token and the fee from the
+ * same two variables as paying with USDC, so they are printed here only when that block has
+ * not printed them already. Nothing is printed off mainnet, where no such pool exists.
+ */
+function lpWidgetBlock(snap: ServiceEnvSnapshot, lpWidget: boolean, usdcRoute: boolean): string {
+  if (snap.chainId !== MAINNET_CHAIN_ID) return "";
+  if (!lpWidget) {
+    return (
+      comment("Adding liquidity in the app off: VITE_LP_POSITION_MANAGER is left out, so the Earn page links to the pool's page on Uniswap.") +
+      comment("With it the Earn page opens, lists and removes positions in the official GSUSD/USDC pool, in one price band around one dollar.") +
+      comment("Print this block again with LP_WIDGET set to 1 once that pool exists, and rebuild the dapp.")
+    );
+  }
+  const shared: Array<[string, string]> = usdcRoute
+    ? []
+    : [
+        ["VITE_GSUSD_MARKET_TOKEN", MAINNET_USDC],
+        ["VITE_USDC_ROUTE_POOL_FEE", GSUSD_USDC_POOL_FEE],
+      ];
+  return (
+    comment("Adding liquidity in the app on (LP_WIDGET set to 1): the Earn page opens, lists and removes positions in the GSUSD/USDC 0.05% Uniswap v3 pool. It reads VITE_GSUSD_MARKET_TOKEN and VITE_USDC_ROUTE_POOL_FEE as well.") +
+    lines([...shared, ["VITE_LP_POSITION_MANAGER", UNISWAP[snap.chainId].positionManager]])
+  );
+}
+
 /** The documented default of LEDGER_CONFIRMATIONS (docs/USAGE_LEDGER.md section 2), written out so the file states it. */
 const LEDGER_CONFIRMATIONS = "12";
 
@@ -157,7 +224,7 @@ function ledgerBlock(snap: ServiceEnvSnapshot, deployTimestamp: number | undefin
   );
 }
 
-function dappEnv(snap: ServiceEnvSnapshot, chainName: string, dexMarket: boolean): string {
+function dappEnv(snap: ServiceEnvSnapshot, chainName: string, dexMarket: boolean, usdcRoute: boolean, lpWidget: boolean): string {
   const onMainnet = snap.chainId === MAINNET_CHAIN_ID;
   const rpcVar = onMainnet ? "VITE_MAINNET_RPC_URL" : "VITE_SEPOLIA_RPC_URL";
   // The dapp reads a comma-separated list in the mainnet variable and falls back from the first endpoint to the second.
@@ -187,7 +254,7 @@ function dappEnv(snap: ServiceEnvSnapshot, chainName: string, dexMarket: boolean
     // The Usage Ledger page, with its disclaimer, is part of the launch build.
     ["VITE_LEDGER_ENABLED", "true"],
   ]);
-  return variables + dexBlock(snap, dexMarket);
+  return variables + dexBlock(snap, dexMarket) + usdcRouteBlock(snap, usdcRoute) + lpWidgetBlock(snap, lpWidget, usdcRoute);
 }
 
 function apiEnv(snap: ServiceEnvSnapshot, chainName: string, siteOrigins: readonly string[], deployTimestamp: number | undefined): string {
@@ -276,5 +343,5 @@ export function serviceEnv(snap: ServiceEnvSnapshot, options: ServiceEnvOptions 
   if (!Number.isInteger(snap.deployBlock) || snap.deployBlock < 0) throw new Error("Snapshot lacks deployBlock");
   // Through the same reading as SITE_URL, so a caller's list is reduced to origins and refused when it is not one.
   const siteOrigins = parseSiteOrigins(options.siteOrigins === undefined ? undefined : options.siteOrigins.join(","));
-  return { dapp: dappEnv(snap, chainName, options.dexMarket === true), api: apiEnv(snap, chainName, siteOrigins, deployTimestamp(options.deployTimestamp)), keeper: keeperEnv(snap, chainName) };
+  return { dapp: dappEnv(snap, chainName, options.dexMarket === true, options.usdcRoute === true, options.lpWidget === true), api: apiEnv(snap, chainName, siteOrigins, deployTimestamp(options.deployTimestamp)), keeper: keeperEnv(snap, chainName) };
 }

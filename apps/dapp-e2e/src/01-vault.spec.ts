@@ -29,6 +29,9 @@ test.describe.serial('vault', () => {
 	test('deposits 1 PAXG', async ({ page }) => {
 		const before = await balanceOf(env['VITE_PAXG_ADDRESS']);
 		await page.getByRole('tab', { name: 'Deposit' }).click();
+		// A wallet with no vault is offered the deposit and the loan together (suite 18); this
+		// lifecycle takes the steps one at a time.
+		await page.getByRole('button', { name: 'Deposit without borrowing' }).click();
 		await page.getByRole('button', { name: 'Choose token' }).click();
 		const picker = page.getByRole('dialog');
 		await expect(picker.getByRole('heading', { name: 'Select Collateral' })).toBeVisible();

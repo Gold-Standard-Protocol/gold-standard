@@ -101,10 +101,18 @@ const REVERT_MESSAGES: Record<string, Advice> = {
   // The router's own reason strings are terse three-letter codes; spell them out.
   'Too little received':
     'The pool price moved and the swap would deliver less than your minimum. Refresh the quote, or widen the price tolerance.',
+  // The exact-output form of the same bound, reached when GSUSD is bought with USDC: the
+  // purchase would cost more than the ceiling the plan was built with.
+  'Too much requested':
+    'The pool price moved and buying this GSUSD would now cost more than the most this plan may spend. Close this and start again for a fresh quote.',
   // The deadline is set from this device's clock; a clock that runs behind sends a
   // deadline the router has already passed.
   'Transaction too old':
     'The swap deadline had already passed when the router checked it. This usually means this device clock is behind: correct the clock, then refresh the quote.',
+  // NonfungiblePositionManager, reached when liquidity is added or removed on the Earn page:
+  // one of the two tokens would land below the least the plan accepts.
+  'Price slippage check':
+    'The pool price moved since these amounts were worked out, so the split between the two tokens has changed. Close this and review it again.',
   STF: (ctx) => {
     const token = ctx.tokenSymbol ?? 'tokens';
     return `The router could not pull your ${token} (safe transfer failed). This is usually an allowance or balance shortfall: approve the router for ${token}, and check you hold enough of it.`;
@@ -274,6 +282,16 @@ export function describeTxError(
     return error.message.split('\n')[0];
   }
   return 'Your wallet could not prepare this transaction. Check it is unlocked and on the right network, then try again.';
+}
+
+/**
+ * The advice for a revert reason already in hand, in the words a failed transaction gets for
+ * it: an oracle quote read ahead of a transaction answers with the reason the transaction
+ * would revert with ("Off gold band", "No reliable price").
+ */
+export function describeRevertReason(reason: string, context: TxErrorContext = {}): string {
+  const mapped = REVERT_MESSAGES[reason];
+  return mapped ? resolve(mapped, context) : reason;
 }
 
 /**

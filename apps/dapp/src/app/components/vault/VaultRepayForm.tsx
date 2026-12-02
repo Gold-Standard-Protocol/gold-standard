@@ -19,6 +19,8 @@ import { riskRatios } from '../../lib/riskDefaults';
 import { AmountReason } from './AmountReason';
 import { useVaultAmount } from './useVaultAmount';
 import { TokenPill } from '../TokenPill';
+import { getUsdcRoute, type GoldVaultChainId } from '@goldstandard/constants';
+import { BuyGsusdToClose } from './BuyGsusdToClose';
 
 /**
  * Truncates a wei amount to a typeable number of decimals, always rounding DOWN.
@@ -82,6 +84,8 @@ export function VaultRepayForm() {
 	// accrue before it confirms. Minting more does NOT help: each
 	// mint adds its fee to the debt, so the gap only widens.
 	const shortfall = repayPlan?.shortToClose ?? 0n;
+	// With the GSUSD/USDC route in the build the gap can be bought right here, and the text is short.
+	const canBuy = !!getUsdcRoute(chainId as GoldVaultChainId);
 	// The origination fee is governed (5 bps at launch) and some accounts are exempt.
 	const debtFees =
 		originationFee.exempt === true || originationFee.bps === 0n
@@ -170,7 +174,23 @@ export function VaultRepayForm() {
 						taken, and the rest never leaves your wallet.
 					</span>
 				)}
-				{hasDebt && shortfall > 0n && repayPlan && (
+				{hasDebt && shortfall > 0n && repayPlan && canBuy && (
+					<span className="mt-2 block text-xs leading-relaxed text-muted-foreground">
+						You hold less GSUSD than it takes to close this vault.{' '}
+						<span className="text-foreground">Minting more will not close the gap</span>, because each mint adds at
+						least as much to your debt as to your wallet.
+						{repayPlan.blocked ? (
+							' This position is too small to repay in part, so it can only be closed in full.'
+						) : (
+							<>
+								{' '}
+								Until you hold it, the most you can repay is{' '}
+								<span className="nums text-foreground">{formatTokenAmount(repayPlan.amount, 18, 2)} GSUSD</span>.
+							</>
+						)}
+					</span>
+				)}
+				{hasDebt && shortfall > 0n && repayPlan && !canBuy && (
 					<span className="mt-2 block text-xs leading-relaxed text-muted-foreground">
 						To close this vault you need{' '}
 						<span className="nums text-foreground">
@@ -200,6 +220,9 @@ export function VaultRepayForm() {
 						)}
 					</span>
 				)}
+				{/* Renders nothing unless the build carries the USDC route and the wallet is short of the
+				    close. Always mounted: it decides for itself, so a purchase under way outlives the shortfall. */}
+				<BuyGsusdToClose />
 			</div>
 
 			{simulation && (

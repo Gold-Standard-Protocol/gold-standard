@@ -731,6 +731,83 @@ home entries of `ROUTE_TITLES` and `ROUTE_DESCRIPTIONS` in `apps/dapp/src/app/li
 the timelock: update the four, build and publish inside that window, so the typed text and
 the chain agree from the block the change executes.
 
+**Buying GSUSD with USDC on the repay tab.** A borrower always owes slightly more GSUSD than
+was minted, so closing a vault means finding the difference somewhere. Four lines let the repay
+tab offer it: a wallet that holds less GSUSD than a close takes sees "Buy … GSUSD with USDC",
+which buys exactly the missing amount on the GSUSD/USDC pool. Nothing is repaid by the
+purchase; the ordinary Close position button does that once the GSUSD is in the wallet. Print
+them with
+
+```bash
+USDC_ROUTE=1 npx hardhat run scripts/print-service-env.ts --network mainnet
+```
+
+which adds `VITE_GSUSD_MARKET_TOKEN` (mainnet USDC), `VITE_USDC_ROUTE_ROUTER` and
+`VITE_USDC_ROUTE_QUOTER` (Uniswap's SwapRouter02 and QuoterV2) and
+`VITE_USDC_ROUTE_POOL_FEE=500`, then rebuild the dapp. What to know before turning it on:
+
+- **It is separate from the market tab.** It needs only the GSUSD/USDC pool, which exists; the
+  market tab stays off. The build refuses a router or a quoter set without the other two
+  addresses.
+- **The dapp only buys GSUSD on this route.** No screen sells it, and the purchase touches no
+  vault and no reserve.
+- **Depth decides the price.** The purchase is for an exact amount of GSUSD with a ceiling
+  0.5% above the quote, so it costs what the pool charges for that size. The page states the
+  cost and the ceiling, and warns from 1% above one USDC per GSUSD. Liquidity placed in a
+  narrow band around one dollar keeps that cost small; liquidity spread over the full price
+  range does not.
+- **How the wallet is asked.** At most two steps: an approval of USDC for the ceiling of the
+  one purchase, then the purchase. A wallet that can send several calls as one transaction
+  (Safe, a smart account) signs once; any other wallet, WalletConnect included, is asked once
+  per step.
+
+**Adding liquidity on the Earn page.** One more line lets the Earn page open, list and remove
+positions in the GSUSD/USDC pool, in place of its link to Uniswap. Print it with
+
+```bash
+LP_WIDGET=1 npx hardhat run scripts/print-service-env.ts --network mainnet
+```
+
+which adds `VITE_LP_POSITION_MANAGER` (Uniswap's NonfungiblePositionManager,
+`0xC36442b4a4522E871399CD717aBDD847Ab11FE88`), together with `VITE_GSUSD_MARKET_TOKEN` and
+`VITE_USDC_ROUTE_POOL_FEE=500` when `USDC_ROUTE=1` has not printed them already, then rebuild
+the dapp. `LP_WIDGET=1` and `USDC_ROUTE=1` may be set together. What to know before turning it on:
+
+- **It is on only with all three.** The widget needs the position manager, the paired token and
+  the fee tier (500 when unset). It needs neither the route's router nor its quoter: it never
+  swaps. The build refuses a malformed position manager, one that repeats another contract's
+  address, and one set without `VITE_GSUSD_MARKET_TOKEN`. Without the widget the Earn page keeps
+  its link to the pool on Uniswap exactly as before.
+- **One price band.** Every position opened on the page covers one GSUSD between 0.995 and
+  1.005 USDC: the Stability Reserve's floor at its minimum 0.5% spread, mirrored above one
+  dollar. The two prices are `LIQUIDITY_BAND_LOWER` and `LIQUIDITY_BAND_UPPER` in
+  `libs/constants/src/lib/liquidity.ts`. They are turned into ticks for the pool's own token
+  order, decimals and tick spacing, all read from the chain, and rounded outward: on mainnet,
+  where GSUSD is token0 and the spacing is 10, ticks -276380 to -276270, which is 0.9944 to
+  1.0054 USDC per GSUSD.
+- **Both tokens, and only inside the band.** The user types one amount and the page computes the
+  other from the pool's price. While the pool price is outside the band the form says so and
+  offers nothing: a position opened then would hold one token and earn nothing.
+- **A tolerance on the price, not on the amounts.** The deposit and the removal each state the
+  least of each token they accept. It is what the same liquidity holds with the pool price moved
+  0.1% against that token (`LIQUIDITY_PRICE_TOLERANCE_BPS`, 10 basis points of price): token0 at
+  the price 0.1% higher, token1 at the price 0.1% lower, zero where that price is past an edge
+  of the range. This is the Uniswap interface's method. A removal therefore goes through while
+  the price stays within 0.1% of the price it was reviewed at. A deposit is a little tighter,
+  about 0.05% in the middle of the band, because the position manager also shrinks the liquidity
+  to fit the two stated amounts at the new price. Past that the call reverts with "Price
+  slippage check"; nothing is lost but gas, and the user reviews again at the new price.
+- **How the wallet is asked.** At most three steps to add: an approval of GSUSD and one of USDC,
+  each for the amount of that one deposit and left out when already in place, then the mint to
+  the connected wallet. Removing is one transaction (all of the liquidity and its fees, to the
+  wallet; the position's token is not burned) and collecting fees is one. A wallet that batches
+  signs once for the three.
+- **The list.** The page lists the wallet's positions in this pool whatever their range,
+  positions opened on Uniswap included, from the last 50 Uniswap positions the wallet holds, and
+  says so when the wallet holds more. A position in range is the one the points program counts.
+- **Links.** The "Add liquidity" buttons on the landing page and the points page go to the form
+  (`/pool#liquidity`), each with a small "Open the pool on Uniswap" link beside it.
+
 ### 4.4 Put it on IPFS behind the ENS name
 
 Either route produces a content identifier (CID); the ENS name then points at it.
@@ -784,6 +861,7 @@ Record the commit and the CID together in the release notes. The builds publishe
 | 2026-12-01 | `d881fe93ccc6d1574decff9a2b7bed328bb9c16b` | `d881fe93cc` | `bafybeihibstlomdsk3xxwcnp4m4zlklxe4vaib546xyvamzmp3fep2kohq` |
 | 2026-12-01 | `224baae527ba9b5a1d1f29e96bcd032df8c7c60f` | `224baae527` | `bafybeidvveakci6ngo2ezjl3bxztdhco37zfcebevk3ma7jvtyw6jxpmbu` |
 | 2026-12-02 | `307e4c9eaf30a57b7b7e69e83a7f68f509f85be1` | `307e4c9eaf` | `bafybeifzhfpozhlulqdoclchu4q7udiaerqy44qly5dmf3fptzvaiperri` |
+| 2026-12-02 | `662c36f04db5cf514789fe01a9a023d2ea41b2d5` | `662c36f04d` | `bafybeihnlvqsn45t7xudcjc3wngtrocddvbw7oxmm7j47wwlmljhpyswba` |
 
 The ENS record names the latest once the owner wallet has set it; read the record to see which build the name serves. The build expects to sit at
 an origin root, which an ENS gateway or the mirror provides. It does not work under a path
