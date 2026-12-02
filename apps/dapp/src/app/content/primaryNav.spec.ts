@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PRIMARY_NAV, primaryNav } from './site';
 
 describe('primaryNav', () => {
-	it('is the navigation of every build before the ledger page existed when the page is off', () => {
+	it('is the navigation of every build before the points page existed when the page is off', () => {
 		expect(primaryNav(false)).toBe(PRIMARY_NAV);
 		expect(primaryNav(false)).toEqual([
 			{ to: '/', label: 'Home', end: true },
@@ -14,10 +14,10 @@ describe('primaryNav', () => {
 		]);
 	});
 
-	it('adds one entry, Ledger after Swap, when the page is on', () => {
+	it('adds one entry, Points after Swap, when the page is on', () => {
 		const on = primaryNav(true);
-		expect(on.map((link) => link.label)).toEqual(['Home', 'Borrow', 'Earn', 'Swap', 'Ledger', 'Reserves', 'Docs']);
-		expect(on.find((link) => link.label === 'Ledger')).toEqual({ to: '/ledger', label: 'Ledger' });
+		expect(on.map((link) => link.label)).toEqual(['Home', 'Borrow', 'Earn', 'Swap', 'Points', 'Reserves', 'Docs']);
+		expect(on.find((link) => link.label === 'Points')).toEqual({ to: '/points', label: 'Points' });
 		expect(PRIMARY_NAV).toHaveLength(6);
 	});
 });

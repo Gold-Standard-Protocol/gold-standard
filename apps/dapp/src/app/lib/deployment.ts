@@ -19,7 +19,7 @@ export function apiUrl(env: Env): string {
 	return base.endsWith(TRPC_PATH) ? base : `${base}${TRPC_PATH}`;
 }
 
-/** The path of the Usage Ledger's whole record on the API, beside its tRPC endpoint. */
+/** The path of the Usage Ledger's whole record on the API, beside its tRPC endpoint. The points are computed from it. */
 const LEDGER_RECORD_PATH = '/usage-ledger.csv';
 
 /**

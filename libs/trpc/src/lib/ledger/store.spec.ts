@@ -60,8 +60,9 @@ describeWithRedis('ledger store on Redis', () => {
     second.disconnect();
   });
 
-  it('holds three keys and nothing that cannot be recomputed from the chain', () => {
-    expect(Object.keys(keys).sort()).toEqual(['accounts', 'meta', 'positions']);
+  it('holds three keys of its own, and three of the points program beside them', () => {
+    // Only the referral bindings cannot be recomputed from the chain (points/store.spec.ts).
+    expect(Object.keys(keys).sort()).toEqual(['accounts', 'leaderboard', 'meta', 'positions', 'referrals', 'refincome']);
   });
 
   it('reads back the meta it was reset with, and undefined for an unreadable one', async () => {
@@ -149,9 +150,10 @@ describeWithRedis('ledger store on Redis', () => {
   it('refreshes the seven day TTL of every key on every commit', async () => {
     const first = nextMeta(base);
     await store.commit(base.stateId, { meta: first, accounts: new Map([[addr(1), account(1n)]]), positions: new Map([['7', position(1, 5n)]]) });
-    for (const key of Object.values(keys)) await redis.pexpire(key, 1_000_000);
+    const ledgerOwn = [keys.meta, keys.accounts, keys.positions];
+    for (const key of ledgerOwn) await redis.pexpire(key, 1_000_000);
     await store.commit(first.stateId, { meta: nextMeta(first), accounts: new Map() });
-    for (const key of Object.values(keys)) {
+    for (const key of ledgerOwn) {
       expect(await redis.pttl(key)).toBeGreaterThan(LEDGER_STATE_TTL_MS - 60_000);
     }
   });

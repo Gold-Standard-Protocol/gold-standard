@@ -12,17 +12,17 @@ export const ROUTE_TITLES: Readonly<Record<string, string>> = {
 };
 
 /**
- * The ledger page exists only in a build with VITE_LEDGER_ENABLED=true, so its title is kept
+ * The points page exists only in a build with VITE_LEDGER_ENABLED=true, so its title is kept
  * out of ROUTE_TITLES: that table is the list of routes every build has, which
  * public/sitemap.xml is checked against. A build with the page adds it to its own sitemap
  * (libs/constants/src/lib/sitemap.ts).
  */
-const LEDGER_ROUTE = '/ledger';
-const LEDGER_TITLE = 'Usage Ledger · Gold Standard';
+const POINTS_ROUTE = '/points';
+const POINTS_TITLE = 'Points · Gold Standard';
 
 /** The document title of a route, or undefined for a route that sets its own or does not exist. */
-export function routeTitle(pathname: string, ledgerEnabled: boolean): string | undefined {
-	if (pathname === LEDGER_ROUTE) return ledgerEnabled ? LEDGER_TITLE : undefined;
+export function routeTitle(pathname: string, pointsEnabled: boolean): string | undefined {
+	if (pathname === POINTS_ROUTE) return pointsEnabled ? POINTS_TITLE : undefined;
 	return ROUTE_TITLES[pathname];
 }
 
@@ -41,12 +41,12 @@ export const ROUTE_DESCRIPTIONS: Readonly<Record<string, string>> = {
 	'/terms': 'What Gold Standard states about its software, its risks, its license and the Usage Ledger, and the conditions on which the software is offered.',
 };
 
-const LEDGER_DESCRIPTION =
-	'The Gold Standard Usage Ledger: a record of how each address has used the protocol over time. No token exists, no token is promised.';
+const POINTS_DESCRIPTION =
+	'Gold Standard points: a record of participation for liquidity in the GSUSD pool, stability pool deposits and vault debt. Points have no monetary value. No token exists and none is promised.';
 
 /** The description of a route, or undefined for a route that sets its own or does not exist. */
-export function routeDescription(pathname: string, ledgerEnabled: boolean): string | undefined {
-	if (pathname === LEDGER_ROUTE) return ledgerEnabled ? LEDGER_DESCRIPTION : undefined;
+export function routeDescription(pathname: string, pointsEnabled: boolean): string | undefined {
+	if (pathname === POINTS_ROUTE) return pointsEnabled ? POINTS_DESCRIPTION : undefined;
 	return ROUTE_DESCRIPTIONS[pathname];
 }
 

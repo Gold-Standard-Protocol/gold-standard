@@ -15,7 +15,7 @@ import {
   poolAfterWithdraw,
 } from './poolMirror';
 import type { PoolState } from './poolMirror';
-import { openAccount } from './replayWorking';
+import { openAccount, pointsSettleOf } from './replayWorking';
 import type { ReplayLimits, Working } from './replayWorking';
 
 export interface ReplayState {
@@ -99,7 +99,7 @@ const applyAbsorption = (
   // Every depositor is settled at its balance before the absorption, then the mirror moves.
   for (const [address, account] of working.accounts) {
     if (account.stored === 0n) continue;
-    const settled = settle(account, t, working.pool, limits.start);
+    const settled = settle(account, t, working.pool, limits.start, pointsSettleOf(limits, address));
     if (settled !== account) {
       working.accounts.set(address, settled);
       working.dirty.add(address);
@@ -120,7 +120,7 @@ const applyAccountEvent = (
     account = openAccount(working, t, limits);
   }
   if (account !== undefined) {
-    const settled = settle(account, t, working.pool, limits.start);
+    const settled = settle(account, t, working.pool, limits.start, pointsSettleOf(limits, address));
     working.accounts.set(address, applyToAccount(settled, event, working.pool));
     working.dirty.add(address);
   }

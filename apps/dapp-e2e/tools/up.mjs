@@ -304,9 +304,9 @@ async function main() {
 		VITE_UNISWAP_ROUTER: snap.config.uniswap.router,
 		VITE_UNISWAP_QUOTER: snap.config.uniswap.quoter,
 		VITE_DEX_POOL_FEE: String(snap.config.uniswap.poolFee),
-		// The ledger page is built into the end-to-end dapp (15-ledger.spec.ts).
+		// The points page is built into the end-to-end dapp (15-points.spec.ts).
 		VITE_LEDGER_ENABLED: 'true',
-		// Not a VITE_ variable, so the bundle never sees it: 15-ledger.spec.ts uses it to drop the
+		// Not a VITE_ variable, so the bundle never sees it: 15-points.spec.ts uses it to drop the
 		// ledger index, which specs that revert the chain leave describing blocks that are gone.
 		...(ownApi ? { SUITE_REDIS_NAMESPACE: ownApi.namespace } : {}),
 	};

@@ -21,7 +21,7 @@ describe('ledger meta', () => {
   });
 
   it('is pinned for the test configuration, so a change to what it covers is deliberate', () => {
-    expect(ledgerFingerprint(config)).toBe('60e9f5c6eaa6f17f910c7fb94c9fafa0a63104fb3d4369566c6705b5bb38c7c7');
+    expect(ledgerFingerprint(config)).toBe('c063efcf840ce7049cbedb77dd08a83a2207c2a168bc4cf6e4acd024a53081d2');
   });
 
   it('includes the liquidity dimension, and is unchanged for a ledger without it', () => {
@@ -93,6 +93,9 @@ describe('ledgerKeys', () => {
       meta: `${scope}:meta`,
       accounts: `${scope}:accounts`,
       positions: `${scope}:positions`,
+      refincome: `${scope}:refincome`,
+      leaderboard: `${scope}:leaderboard`,
+      referrals: `${scope}:referrals`,
     });
     expect(ledgerKeys(11155111, '0x5FbDB2315678afecb367f032d93F642f64180aa3').meta).not.toBe(keys.meta);
   });

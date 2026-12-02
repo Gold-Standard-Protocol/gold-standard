@@ -2,6 +2,7 @@ import express from 'express';
 import type { Express, NextFunction, Request, RequestHandler, Response } from 'express';
 import { extname, join } from 'node:path';
 
+import { createBindLimiter, type BindLimiter, type BindLimiterOptions } from './bindLimiter';
 import { DEFAULT_RATE_MAX_REQUESTS, type CorsOrigins } from './config';
 import { createRateLimiter, type RateLimiter } from './rateLimiter';
 import { createSecurityHeaders, denyForbiddenPaths, isWellKnownPath, loadHeaderRules } from './securityHeaders';
@@ -23,6 +24,8 @@ export interface AppOptions {
   dappDist?: string;
   /** Origins allowed to call /trpc from a browser: "*" for any, or exact origins. Unset: same origin only. */
   corsOrigins?: CorsOrigins;
+  /** The tighter limit on the referral bind procedure; unset mounts none (specs of the shell). */
+  bindLimit?: BindLimiterOptions;
   /**
    * The Usage Ledger's whole record as a download: the CSV and the JSON that describes it,
    * each at its own path. Unset mounts neither (specs of the shell).
@@ -119,11 +122,16 @@ const trpcHsts = (req: Request, res: Response, next: NextFunction): void => {
 };
 
 // The limiter sits after CORS and HSTS, so its 429 carries the same headers and a browser
-// client can read it.
-const trpcChain = (options: AppOptions, limiter: RateLimiter): readonly RequestHandler[] => [
+// client can read it. The bind limiter sits after the general one for the same reason.
+const trpcChain = (
+  options: AppOptions,
+  limiter: RateLimiter,
+  bindLimiter: BindLimiter | undefined
+): readonly RequestHandler[] => [
   trpcHsts,
   ...(options.corsOrigins ? [createCors(options.corsOrigins)] : []),
   limiter.handle,
+  ...(bindLimiter ? [bindLimiter.handle] : []),
   catchRejections(options.trpc),
 ];
 
@@ -186,7 +194,8 @@ export function createApp(options: AppOptions): Api {
     next();
   });
   const limiter = createRateLimiter({ maxRequests: options.rateMaxRequests ?? DEFAULT_RATE_MAX_REQUESTS });
-  app.use('/trpc', ...trpcChain(options, limiter));
+  const bindLimiter = options.bindLimit ? createBindLimiter(options.bindLimit) : undefined;
+  app.use('/trpc', ...trpcChain(options, limiter, bindLimiter));
   mountLedgerRecord(app, options, limiter);
   mountSupply(app, options, limiter);
   if (options.dappDist) serveDapp(app, options.dappDist);
@@ -195,6 +204,7 @@ export function createApp(options: AppOptions): Api {
     app,
     dispose: () => {
       limiter.dispose();
+      bindLimiter?.dispose();
     },
   };
 }

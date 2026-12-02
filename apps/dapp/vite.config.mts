@@ -11,7 +11,7 @@ import {
   unnamedTargetChainMessage,
   unsupportedTargetChainMessage,
 } from '../../libs/constants/src/lib/targetChainValue';
-import { buildEnvRefusal, checkBuildEnv, ledgerCodeProblems, type BuildEnv } from '../../libs/constants/src/lib/buildEnv';
+import { buildEnvRefusal, checkBuildEnv, pointsCodeProblems, type BuildEnv } from '../../libs/constants/src/lib/buildEnv';
 import { sitemapForBuild } from '../../libs/constants/src/lib/sitemap';
 import { tokenListForBuild, tokenListText } from '../../libs/constants/src/lib/tokenList';
 import { copyBrandFiles } from './src/build/brandFiles';
@@ -87,22 +87,22 @@ function refuseUnsupportedTargetChainInBuilds(): Plugin {
 }
 
 /**
- * A build without VITE_LEDGER_ENABLED=true must not carry the ledger page: not as a route and
+ * A build without VITE_LEDGER_ENABLED=true must not carry the points page: not as a route and
  * not as a chunk that can be fetched by name. The page sits behind a build time constant, and
- * this hook reads the finished bundle to hold that true: a ledger chunk in a build with the
+ * this hook reads the finished bundle to hold that true: a points chunk in a build with the
  * flag off stops the build instead of shipping unreleased copy.
  */
-function refuseLedgerCodeInOffBuilds(): Plugin {
+function refusePointsCodeInOffBuilds(): Plugin {
   let env: BuildEnv = {};
   return {
-    name: 'goldstandard:refuse-ledger-code-in-off-builds',
+    name: 'goldstandard:refuse-points-code-in-off-builds',
     apply: 'build',
     configResolved(config) {
       env = viteVariables(config.env);
     },
     generateBundle(_options, bundle) {
       const files = Object.values(bundle).map((file) => ({ fileName: file.fileName, code: file.type === 'chunk' ? file.code : '' }));
-      const problems = ledgerCodeProblems(env, files);
+      const problems = pointsCodeProblems(env, files);
       if (problems.length > 0) this.error(buildEnvRefusal(problems));
     },
   };
@@ -123,7 +123,7 @@ function buildDay(): string | undefined {
 
 /**
  * public/sitemap.xml lists the routes every build has. The built copy also carries the day
- * of the commit, and the ledger page when the bundle has it (libs/constants/src/lib/sitemap.ts).
+ * of the commit, and the points page when the bundle has it (libs/constants/src/lib/sitemap.ts).
  */
 function finishSitemap(): Plugin {
   let outDir = '';
@@ -140,7 +140,7 @@ function finishSitemap(): Plugin {
       if (!existsSync(file)) this.error('The dapp build has no sitemap.xml to finish: public/sitemap.xml is missing.');
       const built = sitemapForBuild(readFileSync(file, 'utf8'), {
         lastModified: env['VITE_BUILD_DATE'] ?? buildDay(),
-        ledgerEnabled: env['VITE_LEDGER_ENABLED'] === 'true',
+        pointsEnabled: env['VITE_LEDGER_ENABLED'] === 'true',
       });
       writeFileSync(file, built);
     },
@@ -218,7 +218,7 @@ export default defineConfig({
   plugins: [
     refuseE2EInBuilds(),
     refuseUnsupportedTargetChainInBuilds(),
-    refuseLedgerCodeInOffBuilds(),
+    refusePointsCodeInOffBuilds(),
     finishSitemap(),
     publishTokenFiles(),
     react(),

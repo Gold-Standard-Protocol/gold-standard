@@ -3,7 +3,8 @@
   "version": "0.0.1",
   "dependencies": {
     "@uniswap/sdk-core": "^5.8.1",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "viem": "^2.31.7"
   },
   "type": "commonjs",
   "main": "./src/index.js",

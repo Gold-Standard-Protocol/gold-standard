@@ -1,4 +1,5 @@
-import type { LedgerAccount } from './account';
+import { decodeBinding, encodeBinding, encodeLeaderboard, encodeRefIncome } from '../points/codec';
+import type { Binding } from './account';
 import { decodeAccount, decodeMeta, decodePosition, encodeAccount, encodeMeta, encodePosition } from './codec';
 import { LedgerIntegrityError } from './errors';
 import type { LiquidityPosition } from './liquidity';
@@ -10,6 +11,9 @@ export interface MemoryLedgerStore extends LedgerStore {
     meta: string | null;
     accounts: Map<string, string>;
     positions: Map<string, string>;
+    leaderboard: string | null;
+    refincome: Map<string, string>;
+    referrals: Map<string, string>;
   };
   /** How many commits were accepted. */
   commits: () => number;
@@ -34,7 +38,14 @@ const decodeAll = <Value>(
  * specs and local experiments; it has the atomicity of a single thread.
  */
 export const createMemoryLedgerStore = (): MemoryLedgerStore => {
-  const raw: MemoryLedgerStore['raw'] = { meta: null, accounts: new Map(), positions: new Map() };
+  const raw: MemoryLedgerStore['raw'] = {
+    meta: null,
+    accounts: new Map(),
+    positions: new Map(),
+    leaderboard: null,
+    refincome: new Map(),
+    referrals: new Map(),
+  };
   let commits = 0;
   return {
     raw,
@@ -48,6 +59,8 @@ export const createMemoryLedgerStore = (): MemoryLedgerStore => {
       for (const [address, account] of write.accounts) raw.accounts.set(address, encodeAccount(account));
       for (const [tokenId, position] of write.positions ?? []) raw.positions.set(tokenId, encodePosition(position));
       for (const tokenId of write.positionsRemoved ?? []) raw.positions.delete(tokenId);
+      for (const [referrer, income] of write.refincome ?? []) raw.refincome.set(referrer, encodeRefIncome(income));
+      if (write.leaderboard !== undefined) raw.leaderboard = encodeLeaderboard(write.leaderboard);
       raw.meta = encodeMeta(write.meta);
       commits += 1;
       return true;
@@ -55,10 +68,53 @@ export const createMemoryLedgerStore = (): MemoryLedgerStore => {
     reset: async (meta) => {
       raw.accounts.clear();
       raw.positions.clear();
+      raw.refincome.clear();
+      raw.leaderboard = null;
       raw.meta = encodeMeta(meta);
     },
     readAccountView: async (address) => ({ meta: raw.meta, account: raw.accounts.get(address) ?? null }),
     listAddresses: async () => [...raw.accounts.keys()],
     readAccountsRaw: async (addresses) => addresses.map((address) => raw.accounts.get(address) ?? null),
+    loadReferrals: async (knownCount) => {
+      if (raw.referrals.size === knownCount) return undefined;
+      const bindings = new Map<string, Binding>();
+      let invalid = 0;
+      for (const [wallet, value] of raw.referrals) {
+        const binding = decodeBinding(value);
+        if (binding === undefined) invalid += 1;
+        else bindings.set(wallet, binding);
+      }
+      return { count: raw.referrals.size, bindings, invalid };
+    },
+    readPointsView: async (address) => ({
+      meta: raw.meta,
+      account: raw.accounts.get(address) ?? null,
+      refincome: raw.refincome.get(address) ?? null,
+      referral: raw.referrals.get(address) ?? null,
+    }),
+    readLeaderboard: async () => ({ meta: raw.meta, leaderboard: raw.leaderboard }),
+    readBinding: async (wallet) => {
+      const value = raw.referrals.get(wallet);
+      if (value === undefined) return undefined;
+      const binding = decodeBinding(value);
+      if (binding === undefined) throw new Error(`the stored referral binding of ${wallet} is unreadable`);
+      return binding;
+    },
+    bind: async (wallet, binding, cap) => {
+      const existing = raw.referrals.get(wallet);
+      if (existing !== undefined) {
+        const decoded = decodeBinding(existing);
+        if (decoded === undefined) throw new Error(`the stored referral binding of ${wallet} is unreadable`);
+        return { outcome: 'exists', binding: decoded };
+      }
+      const reverse = decodeBinding(raw.referrals.get(binding.referrer.toLowerCase()));
+      if (reverse !== undefined && reverse.referrer.toLowerCase() === wallet) return { outcome: 'cycle' };
+      if (raw.referrals.size >= cap) return { outcome: 'full' };
+      raw.referrals.set(wallet, encodeBinding(binding));
+      return { outcome: 'bound' };
+    },
+    dropBindings: async (wallets) => {
+      for (const wallet of wallets) raw.referrals.delete(wallet);
+    },
   };
 };

@@ -3,7 +3,8 @@ import { GSUSD_POOL_URL } from '@goldstandard/constants';
 import { buttonVariants, cn } from '@goldstandard/ui';
 import { Reveal } from '../components/Reveal';
 import { POOL_BAND } from '../content/site';
-import { LEDGER_ENABLED } from '../ledger/ledgerFlag';
+import { POINTS_ENABLED } from '../points/pointsFlag';
+import { PoolBandPointsLine } from './PoolBandPointsLine';
 
 /** An outlined button on the ink ground: the page's outline variant is drawn for paper. */
 const OUTLINE_ON_INK =
@@ -12,8 +13,8 @@ const OUTLINE_ON_INK =
 /**
  * The ask to add liquidity, on the page's one ink band so it reads as a separate request
  * from the loan. The button leaves for the pool's own page on Uniswap; a build whose chain
- * has no pool says where the pool is and shows no button. The ledger link exists only in a
- * build that has the ledger page.
+ * has no pool says where the pool is and shows no button. The points line and its link exist
+ * only in a build that has the points page.
  */
 export function PoolBand() {
   return (
@@ -29,7 +30,7 @@ export function PoolBand() {
               {POOL_BAND.title}
             </h2>
             <p className="mt-5 max-w-xl text-pretty text-[1.05rem] leading-relaxed text-background/80">{POOL_BAND.detail}</p>
-            {LEDGER_ENABLED && <p className="mt-3 max-w-xl text-pretty leading-relaxed text-background/80">{POOL_BAND.ledgerLine}</p>}
+            {POINTS_ENABLED && <PoolBandPointsLine />}
           </div>
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:col-span-5 lg:justify-end">
             {GSUSD_POOL_URL ? (
@@ -48,9 +49,9 @@ export function PoolBand() {
             ) : (
               <p className="text-background/80">{POOL_BAND.noPool}</p>
             )}
-            {LEDGER_ENABLED && (
-              <NavLink to={POOL_BAND.ledgerCta.to} className={OUTLINE_ON_INK}>
-                {POOL_BAND.ledgerCta.label}
+            {POINTS_ENABLED && (
+              <NavLink to={POOL_BAND.pointsCta.to} className={OUTLINE_ON_INK}>
+                {POOL_BAND.pointsCta.label}
               </NavLink>
             )}
           </div>

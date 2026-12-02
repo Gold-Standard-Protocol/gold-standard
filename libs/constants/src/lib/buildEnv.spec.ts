@@ -4,7 +4,7 @@ import {
 	REQUIRED_MAINNET_ADDRESS_VARIABLES,
 	buildEnvRefusal,
 	checkBuildEnv,
-	ledgerCodeProblems,
+	pointsCodeProblems,
 	type BuildEnv,
 } from './buildEnv';
 import { MAINNET_PAXG_ADDRESS, MAINNET_XAUT_ADDRESS } from './mainnetTokens';
@@ -256,7 +256,7 @@ describe('checkBuildEnv on a Sepolia build', () => {
 	});
 });
 
-describe('checkBuildEnv on the ledger switch', () => {
+describe('checkBuildEnv on the points switch', () => {
 	const sepoliaEnv: BuildEnv = { VITE_PAXG_ADDRESS: '0x5ccd1c3Cf37261EbA2f681b2848271C9e1De4c6e' };
 
 	it.each([undefined, '', 'true', 'false'])('admits VITE_LEDGER_ENABLED=%j on every chain', (value) => {
@@ -277,32 +277,35 @@ describe('checkBuildEnv on the ledger switch', () => {
 	});
 });
 
-describe('ledgerCodeProblems', () => {
+describe('pointsCodeProblems', () => {
 	const today = [
 		{ fileName: 'assets/index-CTN98OK-.js', code: 'const a=1;' },
 		{ fileName: 'assets/VaultDashboard-DWspZkRa.js', code: 'vaultsRouter.owners' },
 		{ fileName: 'assets/index.css', code: '' },
 	];
-	const pageChunk = { fileName: 'assets/LedgerPage-DDtNKVAx.js', code: 'x.ledgerRouter.status.useQuery()' };
+	const pageChunk = { fileName: 'assets/PointsPage-DDtNKVAx.js', code: 'x.pointsRouter.leaderboard.useQuery()' };
 
-	it.each([undefined, '', 'false'])('passes a build with the flag %j that carries no ledger code', (value) => {
-		expect(ledgerCodeProblems({ VITE_LEDGER_ENABLED: value }, today)).toEqual([]);
+	it.each([undefined, '', 'false'])('passes a build with the flag %j that carries no points code', (value) => {
+		expect(pointsCodeProblems({ VITE_LEDGER_ENABLED: value }, today)).toEqual([]);
 	});
 
 	it.each([undefined, '', 'false'])('refuses a build with the flag %j that emitted the page chunk', (value) => {
-		const problems = ledgerCodeProblems({ VITE_LEDGER_ENABLED: value }, [...today, pageChunk]);
+		const problems = pointsCodeProblems({ VITE_LEDGER_ENABLED: value }, [...today, pageChunk]);
 		expect(problems).toHaveLength(1);
-		expect(problems[0]).toContain('assets/LedgerPage-DDtNKVAx.js');
+		expect(problems[0]).toContain('assets/PointsPage-DDtNKVAx.js');
 		expect(problems[0]).toContain('VITE_LEDGER_ENABLED is not true');
 	});
 
-	it('refuses ledger calls that ended up in another chunk under another name', () => {
-		const merged = { fileName: 'assets/index-abc.js', code: 'e5=k.lazy(()=>t.ledgerRouter.account)' };
-		expect(ledgerCodeProblems({}, [...today, merged])[0]).toContain('assets/index-abc.js');
-	});
+	it.each(['pointsRouter.account', 'pointsRouter.bindReferral', 'ledgerRouter.status'])(
+		'refuses the call %s when it ended up in another chunk under another name',
+		(call) => {
+			const merged = { fileName: 'assets/index-abc.js', code: `e5=k.lazy(()=>t.${call})` };
+			expect(pointsCodeProblems({}, [...today, merged])[0]).toContain('assets/index-abc.js');
+		}
+	);
 
 	it('passes the page chunk in a build with the flag on', () => {
-		expect(ledgerCodeProblems({ VITE_LEDGER_ENABLED: 'true' }, [...today, pageChunk])).toEqual([]);
+		expect(pointsCodeProblems({ VITE_LEDGER_ENABLED: 'true' }, [...today, pageChunk])).toEqual([]);
 	});
 });
 

@@ -86,7 +86,7 @@ describe('settle', () => {
 
   it('has no field for a combined figure', () => {
     expect(Object.keys(newAccount(0)).sort()).toEqual(
-      ['debt', 'debtRaw', 'liquidity', 'liquidityRaw', 'poolRaw', 'snapEpoch', 'snapP', 'snapScale', 'stored', 'ts'].sort()
+      ['debt', 'debtRaw', 'liquidity', 'liquidityRaw', 'points', 'poolRaw', 'snapEpoch', 'snapP', 'snapScale', 'stored', 'ts'].sort()
     );
   });
 });

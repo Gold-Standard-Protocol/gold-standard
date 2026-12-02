@@ -1,18 +1,18 @@
 /**
  * The sitemap as one build ships it. public/sitemap.xml lists the routes every build has; a
- * build adds what only it knows: the day of the commit it was made from, and the ledger page
+ * build adds what only it knows: the day of the commit it was made from, and the points page
  * when that page is in the bundle. Pure text in and out, so the Vite config (which loads
  * without the path aliases) and the tests share it.
  */
 
 const SITE_ORIGIN = 'https://goldstandard.finance';
-const LEDGER_URL = `${SITE_ORIGIN}/ledger`;
-const LEDGER_ENTRY = `  <url><loc>${LEDGER_URL}</loc><changefreq>daily</changefreq><priority>0.5</priority></url>\n`;
+const POINTS_URL = `${SITE_ORIGIN}/points`;
+const POINTS_ENTRY = `  <url><loc>${POINTS_URL}</loc><changefreq>daily</changefreq><priority>0.5</priority></url>\n`;
 
 export interface SitemapBuild {
 	/** The commit day as YYYY-MM-DD. Anything else leaves the pages undated. */
 	lastModified: string | undefined;
-	ledgerEnabled: boolean;
+	pointsEnabled: boolean;
 }
 
 /** True for a real calendar day written YYYY-MM-DD. */
@@ -24,9 +24,9 @@ function isDay(value: string | undefined): value is string {
 
 export function sitemapForBuild(source: string, build: SitemapBuild): string {
 	let xml = source;
-	if (build.ledgerEnabled && !xml.includes(`<loc>${LEDGER_URL}</loc>`)) {
-		if (!xml.includes('</urlset>')) throw new Error('sitemap.xml has no closing urlset tag to place the ledger page before');
-		xml = xml.replace('</urlset>', `${LEDGER_ENTRY}</urlset>`);
+	if (build.pointsEnabled && !xml.includes(`<loc>${POINTS_URL}</loc>`)) {
+		if (!xml.includes('</urlset>')) throw new Error('sitemap.xml has no closing urlset tag to place the points page before');
+		xml = xml.replace('</urlset>', `${POINTS_ENTRY}</urlset>`);
 	}
 	if (isDay(build.lastModified)) {
 		const stamp = `<lastmod>${build.lastModified}</lastmod>`;

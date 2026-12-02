@@ -152,6 +152,7 @@ export const TERMS_COPY = {
 		] satisfies TermsStatement[],
 		// The clause the policy makes part of the terms, in its exact words.
 		clause: { text: 'No token exists, no token is promised, the ledger confers no rights and may never confer any.', source: POLICY } satisfies TermsStatement,
-		pageLink: { label: 'Usage Ledger', to: '/ledger' },
+		// The ledger's record is published on the points page, which is computed from it.
+		pageLink: { label: 'Points and the published record', to: '/points' },
 	},
 } as const;

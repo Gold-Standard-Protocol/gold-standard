@@ -1,5 +1,44 @@
+import type { Address } from 'viem';
+import {
+  BORROW_POINTS_PER_GSUSD_DAY,
+  LIQUIDITY_POINTS_PER_DOLLAR_DAY,
+  POOL_POINTS_PER_GSUSD_DAY,
+} from '../points/programConfig';
+import { programSeconds } from '../points/programClock';
 import { compounded } from './poolMirror';
 import type { PoolState } from './poolMirror';
+
+/**
+ * The points program's accumulators, computed beside the three ledger figures and never
+ * mixed into them (docs/POINTS.md). Raw units: wei times seconds times the weight of the
+ * source.
+ */
+export interface PointsRaw {
+  /** Raw points from vault debt accrued up to the record's `ts`. */
+  borrowRaw: bigint;
+  /** Raw points from the stability pool deposit accrued up to the record's `ts`. */
+  poolRaw: bigint;
+  /** Raw points from in-range liquidity accrued up to the record's `ts`. */
+  liquidityRaw: bigint;
+  /** The part of the three above that accrued after the wallet's referral binding time. */
+  boundRaw: bigint;
+}
+
+export interface Binding {
+  referrer: Address;
+  /** Unix seconds from which the referral applies. */
+  boundAt: number;
+}
+
+/** What points accrual needs beyond the ledger's own inputs. */
+export interface PointsSettle {
+  /** The wallet's referral binding, when it has one. */
+  binding?: Binding;
+  /** LEDGER_POINTS_END_TIMESTAMP, when the program has an end: time after it earns no points. */
+  end?: number;
+}
+
+export const ZERO_POINTS: PointsRaw = { borrowRaw: 0n, poolRaw: 0n, liquidityRaw: 0n, boundRaw: 0n };
 
 export interface LedgerAccount {
   /** Tracked vault debt principal, wei. */
@@ -20,8 +59,10 @@ export interface LedgerAccount {
   poolRaw: bigint;
   /** In-range liquidity provided over time up to `ts`: dollar wei times seconds. */
   liquidityRaw: bigint;
-  /** Unix seconds the three figures are settled to. */
+  /** Unix seconds the three figures and the points accumulators are settled to. */
   ts: number;
+  /** The points program's accumulators; no ledger figure is derived from them. */
+  points: PointsRaw;
 }
 
 export const newAccount = (ts: number): LedgerAccount => ({
@@ -35,6 +76,7 @@ export const newAccount = (ts: number): LedgerAccount => ({
   poolRaw: 0n,
   liquidityRaw: 0n,
   ts,
+  points: ZERO_POINTS,
 });
 
 /** The seconds between two times that lie at or after the start of the record. */
@@ -49,15 +91,59 @@ const recordedSeconds = (from: number, to: number, start: number): bigint =>
  * liquidity pool's tick into or out of one of its ranges), and the API reader calls it to
  * bring a stored record up to the index time, so the two cannot disagree. `start` is
  * LEDGER_START_TIMESTAMP: time before it is not recorded.
+ *
+ * The same call accrues the points accumulators over the same interval at the same
+ * balances, each weighted by its source, counted from `start` until the program end.
+ * `program` carries the wallet's referral binding and the program end; the three ledger
+ * figures do not depend on it.
  */
-export const settle = (account: LedgerAccount, t: number, pool: PoolState, start: number): LedgerAccount => {
+export const settle = (
+  account: LedgerAccount,
+  t: number,
+  pool: PoolState,
+  start: number,
+  program: PointsSettle = {}
+): LedgerAccount => {
   if (t <= account.ts) return account;
   const seconds = recordedSeconds(account.ts, t, start);
+  const pooled = compounded(account, pool);
   return {
     ...account,
     debtRaw: account.debtRaw + account.debt * seconds,
-    poolRaw: account.poolRaw + compounded(account, pool) * seconds,
+    poolRaw: account.poolRaw + pooled * seconds,
     liquidityRaw: account.liquidityRaw + account.liquidity * seconds,
     ts: t,
+    points: accruePoints(account, pooled, t, start, program),
+  };
+};
+
+/**
+ * The points accumulators at `t`. Accrual over an interval is rate times the program
+ * seconds in it (points/programClock.ts), so a score does not depend on how the interval
+ * is cut. The bound part counts only time after the binding.
+ */
+const accruePoints = (
+  account: LedgerAccount,
+  pooled: bigint,
+  t: number,
+  start: number,
+  { binding, end }: PointsSettle
+): PointsRaw => {
+  const borrowRate = account.debt * BORROW_POINTS_PER_GSUSD_DAY;
+  const poolRate = pooled * POOL_POINTS_PER_GSUSD_DAY;
+  const liquidityRate = account.liquidity * LIQUIDITY_POINTS_PER_DOLLAR_DAY;
+  if (borrowRate === 0n && poolRate === 0n && liquidityRate === 0n) return account.points;
+  const secondsAtT = programSeconds(t, start, end);
+  const elapsed = secondsAtT - programSeconds(account.ts, start, end);
+  const boundElapsed =
+    binding !== undefined && t > binding.boundAt
+      ? secondsAtT - programSeconds(Math.max(account.ts, binding.boundAt), start, end)
+      : 0n;
+  const { points } = account;
+  return {
+    borrowRaw: points.borrowRaw + borrowRate * elapsed,
+    poolRaw: points.poolRaw + poolRate * elapsed,
+    liquidityRaw: points.liquidityRaw + liquidityRate * elapsed,
+    boundRaw: points.boundRaw + (borrowRate + poolRate + liquidityRate) * boundElapsed,
   };
 };

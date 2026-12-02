@@ -55,14 +55,14 @@ describe('TermsPage', () => {
 		);
 	});
 
-	it('links to the pages the security page names and to the security page, and to the ledger only in a build that has it', () => {
+	it('links to the pages the security page names and to the security page, and to the points page only in a build that has it', () => {
 		open();
 		expect(screen.getByRole('link', { name: 'Governance' }).getAttribute('href')).toBe('/docs/governance');
 		expect(screen.getByRole('link', { name: 'Oracle' }).getAttribute('href')).toBe('/docs/oracle');
 		expect(screen.getByRole('link', { name: 'Risk parameters' }).getAttribute('href')).toBe('/docs/parameters');
 		expect(screen.getByRole('link', { name: 'Security' }).getAttribute('href')).toBe('/docs/security');
 		// The tests run without VITE_LEDGER_ENABLED, so the page that is not in the build is not linked.
-		expect(screen.queryByRole('link', { name: 'Usage Ledger' })).toBeNull();
+		expect(screen.queryByRole('link', { name: 'Points and the published record' })).toBeNull();
 	});
 
 	it('has nothing to fill in or agree to', () => {

@@ -3,6 +3,7 @@ import {
   schedulePriceUpdate,
 } from './lib/bullmq/queue';
 import { ledgerRouter } from './lib/routers/ledger';
+import { pointsRouter } from './lib/routers/points';
 import { pricesRouter } from './lib/routers/prices';
 import { tokensRouter } from './lib/routers/tokens';
 import { vaultsRouter } from './lib/routers/vaults';
@@ -13,6 +14,7 @@ export const appRouter = router({
   pricesRouter,
   vaultsRouter,
   ledgerRouter,
+  pointsRouter,
 });
 
 // The reset wipes the queue, so the worker starts only once the schedule is in place:
@@ -33,3 +35,16 @@ export type {
   LedgerTerms,
   StatusResponse as LedgerStatusResponse,
 } from './lib/routers/ledger';
+export {
+  BIND_REFERRAL_PATH,
+  REFERRAL_BIND_PER_CLIENT_PER_HOUR,
+  REFERRAL_BIND_PER_SITE_PER_HOUR,
+} from './lib/points/limits';
+/** The points program has no switch of its own: it is on whenever the usage ledger is. */
+export { isLedgerOn as isPointsProgramOn } from './lib/ledger/env';
+export type {
+  AccountResponse as PointsAccountResponse,
+  BindResult as PointsBindResult,
+  LeaderboardResponse as PointsLeaderboardResponse,
+  PointsProgram,
+} from './lib/routers/points';

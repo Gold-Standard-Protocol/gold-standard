@@ -2,7 +2,7 @@ import { settle } from './account';
 import type { LiquidityEvent, PositionReading } from './events';
 import { activeValue, isInRange } from './liquidity';
 import type { LiquidityLimits } from './liquidity';
-import { openAccount } from './replayWorking';
+import { openAccount, pointsSettleOf } from './replayWorking';
 import type { ReplayLimits, Working } from './replayWorking';
 
 interface LiquidityContext {
@@ -28,7 +28,7 @@ const refreshOwner = (context: LiquidityContext, owner: string): void => {
     account = openAccount(working, t, limits);
     if (account === undefined) return;
   }
-  const settled = settle(account, t, working.pool, limits.start);
+  const settled = settle(account, t, working.pool, limits.start, pointsSettleOf(limits, owner));
   working.accounts.set(owner, { ...settled, liquidity: active });
   working.dirty.add(owner);
 };

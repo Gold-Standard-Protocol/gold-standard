@@ -208,18 +208,22 @@ const envLocalProblems = ({ env, hasEnvLocalFile }: BuildEnvInput): readonly str
 			]
 		: [];
 
-/** The one variable that switches the ledger page on; the dapp reads it as the exact text "true". */
-export const LEDGER_ENABLED_VARIABLE = 'VITE_LEDGER_ENABLED';
+/**
+ * The one variable that switches the points page on; the dapp reads it as the exact text
+ * "true". The name dates from the ledger page that the points page took the place of, and is
+ * kept so that no deployment setting changes.
+ */
+export const POINTS_ENABLED_VARIABLE = 'VITE_LEDGER_ENABLED';
 
 /**
  * A misspelt switch must not pass as "off": the page is in a bundle only for the exact value
  * true, so anything other than true, false or nothing at all stops the build.
  */
-const ledgerFlagProblems = (env: BuildEnv): readonly string[] => {
-	const value = env[LEDGER_ENABLED_VARIABLE];
+const pointsFlagProblems = (env: BuildEnv): readonly string[] => {
+	const value = env[POINTS_ENABLED_VARIABLE];
 	return value === undefined || value === '' || value === 'true' || value === 'false'
 		? []
-		: [`${LEDGER_ENABLED_VARIABLE} must be true or false when it is set; remove the line to leave the ledger page out of the build.`];
+		: [`${POINTS_ENABLED_VARIABLE} must be true or false when it is set; remove the line to leave the points page out of the build.`];
 };
 
 /** One emitted file of a build, as the bundler hands it over: chunks carry code, assets do not. */
@@ -229,24 +233,25 @@ export interface EmittedFile {
 }
 
 /** The lazily loaded page chunk is named after its module, and only the page calls these procedures. */
-const LEDGER_CHUNK_NAME = /LedgerPage/;
-const LEDGER_CODE_MARKER = 'ledgerRouter';
+const POINTS_CHUNK_NAME = /PointsPage/;
+/** The page's own procedures, and the record query that only its last card calls. */
+const POINTS_CODE_MARKERS: readonly string[] = ['pointsRouter', 'ledgerRouter'];
 
 /**
- * A build without VITE_LEDGER_ENABLED=true must be the build it was before the ledger page
+ * A build without VITE_LEDGER_ENABLED=true must be the build it was before the points page
  * existed. The page is behind a build time constant, so its chunk is not emitted; this
  * check holds that true whatever later changes do to the flag: any emitted file that is
  * the page chunk or carries its tRPC calls stops the build.
  */
-export const ledgerCodeProblems = (env: BuildEnv, files: readonly EmittedFile[]): readonly string[] => {
-	if (env[LEDGER_ENABLED_VARIABLE] === 'true') return [];
+export const pointsCodeProblems = (env: BuildEnv, files: readonly EmittedFile[]): readonly string[] => {
+	if (env[POINTS_ENABLED_VARIABLE] === 'true') return [];
 	const leaked = files
-		.filter((file) => LEDGER_CHUNK_NAME.test(file.fileName) || file.code.includes(LEDGER_CODE_MARKER))
+		.filter((file) => POINTS_CHUNK_NAME.test(file.fileName) || POINTS_CODE_MARKERS.some((marker) => file.code.includes(marker)))
 		.map((file) => file.fileName);
 	return leaked.length === 0
 		? []
 		: [
-				`${LEDGER_ENABLED_VARIABLE} is not true, yet the bundle carries ledger page code in ${leaked.join(', ')}. The flag must stay a build time constant (apps/dapp/src/app/ledger/ledgerFlag.ts) so that the page is left out.`,
+				`${POINTS_ENABLED_VARIABLE} is not true, yet the bundle carries points page code in ${leaked.join(', ')}. The flag must stay a build time constant (apps/dapp/src/app/points/pointsFlag.ts) so that the page is left out.`,
 			];
 };
 
@@ -285,13 +290,13 @@ const mainnetProblems = (input: BuildEnvInput, unfilled: readonly string[]): rea
 export const checkBuildEnv = (input: BuildEnvInput): BuildEnvReport => {
 	const unfilled = unfilledVariables(input.env);
 	if (input.chainId === SEPOLIA_CHAIN_ID) {
-		return { problems: [...unfilledProblems(unfilled), ...ledgerFlagProblems(input.env), ...sepoliaProblems(input.env)], warnings: [] };
+		return { problems: [...unfilledProblems(unfilled), ...pointsFlagProblems(input.env), ...sepoliaProblems(input.env)], warnings: [] };
 	}
 	if (input.chainId !== MAINNET_CHAIN_ID) {
-		return { problems: [...unfilledProblems(unfilled), ...ledgerFlagProblems(input.env)], warnings: [] };
+		return { problems: [...unfilledProblems(unfilled), ...pointsFlagProblems(input.env)], warnings: [] };
 	}
 	return {
-		problems: [...unfilledProblems(unfilled), ...ledgerFlagProblems(input.env), ...mainnetProblems(input, unfilled)],
+		problems: [...unfilledProblems(unfilled), ...pointsFlagProblems(input.env), ...mainnetProblems(input, unfilled)],
 		warnings: unfilled.includes('VITE_WALLETCONNECT_PROJECT_ID') ? [] : walletConnectWarnings(input.env),
 	};
 };

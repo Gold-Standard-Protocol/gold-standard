@@ -285,6 +285,67 @@ describe('createApp', () => {
   });
 
   describe('cross-origin access', () => {
+    describe('the referral bind limiter', () => {
+      const BIND = 'pointsRouter.bindReferral';
+      const bindLimit = { path: BIND, perClientPerHour: 2, perSitePerHour: 100 };
+      const bind = (base: string, headers: Record<string, string> = {}): Promise<globalThis.Response> =>
+        fetch(`${base}/trpc/${BIND}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: '{}' });
+
+      it('limits the bind per client with Retry-After while every other procedure keeps passing', async () => {
+        const base = await listen({ trpc, bindLimit });
+        expect((await bind(base)).status).toBe(200);
+        expect((await bind(base)).status).toBe(200);
+        const limited = await bind(base);
+        expect(limited.status).toBe(429);
+        expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(3_500);
+        expect(await limited.json()).toEqual({ error: 'Too many requests' });
+        for (let i = 0; i < 5; i += 1) {
+          expect((await fetch(`${base}/trpc/pointsRouter.leaderboard`)).status).toBe(200);
+        }
+      });
+
+      it('limits one IPv6 /48 across its /64s', async () => {
+        const base = await listen({ trpc, trustProxyHops: 1, bindLimit: { ...bindLimit, perClientPerHour: 5, perSitePerHour: 3 } });
+        for (let i = 1; i <= 3; i += 1) {
+          expect((await bind(base, { 'x-forwarded-for': `2001:db8:1:${i}::1` })).status).toBe(200);
+        }
+        const limited = await bind(base, { 'x-forwarded-for': '2001:db8:1:99::1' });
+        expect(limited.status).toBe(429);
+        expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(3_500);
+        expect((await bind(base, { 'x-forwarded-for': '203.0.113.99' })).status).toBe(200);
+      });
+
+      it('refuses a batch that carries the bind', async () => {
+        const base = await listen({ trpc, bindLimit });
+        const batched = await fetch(`${base}/trpc/${BIND},pointsRouter.account?batch=1`, { method: 'POST', body: '{}' });
+        expect(batched.status).toBe(400);
+        expect(await batched.json()).toEqual({ error: 'bindReferral cannot be batched' });
+      });
+
+      it('sends the CORS headers and HSTS on its 429', async () => {
+        const base = await listen({ trpc, trustProxyHops: 1, corsOrigins: ['https://goldstandard.finance'], bindLimit: { ...bindLimit, perClientPerHour: 1 } });
+        const headers = { origin: 'https://goldstandard.finance', 'x-forwarded-proto': 'https' };
+        expect((await bind(base, headers)).status).toBe(200);
+        const limited = await bind(base, headers);
+        expect(limited.status).toBe(429);
+        expect(limited.headers.get('access-control-allow-origin')).toBe('https://goldstandard.finance');
+        expect(limited.headers.get('strict-transport-security')).toContain('max-age=');
+      });
+
+      it('still applies the general limiter first', async () => {
+        const base = await listen({ trpc, rateMaxRequests: 1, bindLimit });
+        expect((await bind(base)).status).toBe(200);
+        const limited = await bind(base);
+        expect(limited.status).toBe(429);
+        expect(Number(limited.headers.get('retry-after'))).toBeLessThanOrEqual(60);
+      });
+
+      it('mounts no bind limiter unless configured', async () => {
+        const base = await listen({ trpc });
+        for (let i = 0; i < 5; i += 1) expect((await bind(base)).status).toBe(200);
+      });
+    });
+
     it('sends no CORS headers unless configured', async () => {
       const base = await listen({ trpc });
       const res = await fetch(`${base}/trpc/a`, { headers: { origin: 'https://goldstandardfinance.eth.limo' } });

@@ -5,7 +5,7 @@ import { Duplex } from 'node:stream';
 import { setFlagsFromString } from 'node:v8';
 import { runInNewContext } from 'node:vm';
 import { z } from 'zod';
-import { createTRPCExpressMiddleware, MAX_REQUEST_BODY_BYTES, publicProcedure, router } from './trpc';
+import { createTRPCExpressMiddleware, MAX_LARGE_REQUEST_BODY_BYTES, MAX_REQUEST_BODY_BYTES, publicProcedure, router } from './trpc';
 
 /** Error responses never carry a stack or an internal message, whatever NODE_ENV says. */
 describe('tRPC error responses', () => {
@@ -234,7 +234,7 @@ describe('tRPC request bodies', () => {
       expect((await res.json()).error.data.code).toBe('PAYLOAD_TOO_LARGE');
     });
 
-    it('caps every body at 1 KiB on every path: no procedure is given a larger one', async () => {
+    it('caps every body at 1 KiB on every path when no larger path is named', async () => {
       expect(MAX_REQUEST_BODY_BYTES).toBe(1024);
       for (const path of ['measure', 'measureLarge']) {
         const above = await fetch(`${base}/trpc/${path}`, {
@@ -244,6 +244,50 @@ describe('tRPC request bodies', () => {
         });
         expect(above.status).toBe(413);
       }
+    });
+  });
+
+  // The referral bind sends about 300 bytes plus a signature of at most 2,602 characters.
+  describe('with one larger path named', () => {
+    let server: Server;
+    let base: string;
+
+    beforeAll(async () => {
+      const app = express();
+      app.use('/trpc', createTRPCExpressMiddleware(bodyRouter, { largeBodyPath: 'measureLarge' }));
+      server = createServer(app);
+      await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+      base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    });
+
+    afterAll(async () => {
+      await new Promise<void>((done) => server.close(() => done()));
+    });
+
+    const post = (path: string, bytes: number): Promise<Response> =>
+      fetch(`${base}/trpc/${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify('x'.repeat(bytes)),
+      });
+
+    it('admits 4 KiB on that path: a 3 KiB body is read and a 5 KiB body is refused', async () => {
+      expect(MAX_LARGE_REQUEST_BODY_BYTES).toBe(4096);
+      const within = await post('measureLarge', 3 * 1024);
+      expect(within.status).toBe(200);
+      expect((await within.json()).result.data).toBe(3 * 1024);
+      expect((await post('measureLarge', 5 * 1024)).status).toBe(413);
+    });
+
+    it('keeps 1 KiB on every other path, and on a batch that names the larger path', async () => {
+      expect((await post('measure', 3 * 1024)).status).toBe(413);
+      expect((await post('measure', 16)).status).toBe(200);
+      const batched = await fetch(`${base}/trpc/measureLarge,measure?batch=1`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ 0: 'x'.repeat(3 * 1024), 1: 'x' }),
+      });
+      expect(batched.status).toBe(413);
     });
   });
 });

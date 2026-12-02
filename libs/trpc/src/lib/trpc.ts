@@ -67,15 +67,35 @@ const logProcedureError = (path: string | undefined, error: TRPCError): void => 
  */
 export const MAX_REQUEST_BODY_BYTES = 1024;
 
+/**
+ * The one mutation, pointsRouter.bindReferral, sends about 300 bytes plus a signature of at
+ * most 2,602 characters (twenty Safe owner signatures), so 4 KiB admits it with room to
+ * spare. The larger cap applies to that path alone, and only when the caller asks for it,
+ * which the API does while the usage ledger, and with it the points program, is on.
+ */
+export const MAX_LARGE_REQUEST_BODY_BYTES = 4096;
+
+export interface TRPCMiddlewareOptions {
+  /** The one procedure path, unbatched, whose body may reach MAX_LARGE_REQUEST_BODY_BYTES. */
+  largeBodyPath?: string;
+}
+
 type ExpressMiddleware = ReturnType<typeof trpcExpress.createExpressMiddleware>;
 
-export const createTRPCExpressMiddleware = (appRouter: AnyRouter): ExpressMiddleware =>
-  trpcExpress.createExpressMiddleware({
-    router: appRouter,
-    createContext,
-    maxBodySize: MAX_REQUEST_BODY_BYTES,
-    onError: ({ path, error }) => logProcedureError(path, error),
-  });
+export const createTRPCExpressMiddleware = (appRouter: AnyRouter, options: TRPCMiddlewareOptions = {}): ExpressMiddleware => {
+  const withBodyCap = (maxBodySize: number): ExpressMiddleware =>
+    trpcExpress.createExpressMiddleware({
+      router: appRouter,
+      createContext,
+      maxBodySize,
+      onError: ({ path, error }) => logProcedureError(path, error),
+    });
+  const standard = withBodyCap(MAX_REQUEST_BODY_BYTES);
+  if (options.largeBodyPath === undefined) return standard;
+  const large = withBodyCap(MAX_LARGE_REQUEST_BODY_BYTES);
+  const largePath = `/${options.largeBodyPath}`;
+  return (req, res, next) => (req.path === largePath ? large : standard)(req, res, next);
+};
 
 const t = initTRPC.context<Context>().create({
   errorFormatter: ({ error, shape }) => publicErrorShape(error, shape),

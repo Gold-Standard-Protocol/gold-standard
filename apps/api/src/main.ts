@@ -1,17 +1,22 @@
 import {
   appRouter,
+  BIND_REFERRAL_PATH,
   createLedgerRecordHandlers,
   createSupplyHandler,
   createSupplyReader,
   createTRPCExpressMiddleware,
   LEDGER_RECORD_CSV_PATH,
   LEDGER_RECORD_JSON_PATH,
+  isPointsProgramOn,
+  REFERRAL_BIND_PER_CLIENT_PER_HOUR,
+  REFERRAL_BIND_PER_SITE_PER_HOUR,
   runShutdownTasks,
   SUPPLY_CIRCULATING_PATH,
   SUPPLY_TOTAL_PATH,
 } from '@goldstandard/trpc';
 
 import { createApp } from './app';
+import { pointsApiSurface } from './pointsSurface';
 import { readApiConfig, trustProxyExposureWarning } from './config';
 import { listenApi, listeningUrl } from './listen';
 import { createGracefulShutdown, exitOnListenFailure, installSignalHandlers } from './shutdown';
@@ -27,12 +32,19 @@ const start = (): void => {
   // Logged once per start: only a firewall can make this pair safe, and none is visible from here.
   const exposure = trustProxyExposureWarning(config);
   if (exposure !== undefined) console.warn(exposure);
+  // With the ledger off the points program adds nothing to the shell: no bind limiter and the 1 KiB body cap everywhere.
+  const points = pointsApiSurface(isPointsProgramOn(), {
+    path: BIND_REFERRAL_PATH,
+    perClientPerHour: REFERRAL_BIND_PER_CLIENT_PER_HOUR,
+    perSitePerHour: REFERRAL_BIND_PER_SITE_PER_HOUR,
+  });
   const { app } = createApp({
-    trpc: createTRPCExpressMiddleware(appRouter),
+    trpc: createTRPCExpressMiddleware(appRouter, points.trpc),
     trustProxyHops: config.trustProxyHops,
     rateMaxRequests: config.rateMaxRequests,
     dappDist: config.dappDist,
     corsOrigins: config.corsOrigins,
+    bindLimit: points.bindLimit,
     // With the ledger off both paths answer 404 and open nothing.
     ledgerRecord: { csvPath: LEDGER_RECORD_CSV_PATH, jsonPath: LEDGER_RECORD_JSON_PATH, ...createLedgerRecordHandlers() },
     // Total and circulating supply are one figure; without the indexer's chain settings both answer 404.

@@ -10,6 +10,11 @@ import {
 } from './limits';
 import { GENESIS_POOL } from './poolMirror';
 import type { PoolState } from './poolMirror';
+import {
+  BORROW_POINTS_PER_GSUSD_DAY,
+  LIQUIDITY_POINTS_PER_DOLLAR_DAY,
+  POOL_POINTS_PER_GSUSD_DAY,
+} from '../points/programConfig';
 
 const STATE_ID_BYTES = 8;
 
@@ -28,16 +33,32 @@ const liquidityFingerprint = (config: LedgerConfig): Record<string, string | num
       };
 
 /**
+ * The points schedule's part of the fingerprint: every weight, and the program end when
+ * there is one (JSON drops an undefined value). The referral rates are applied when a
+ * score is read and are not part of it.
+ */
+const pointsFingerprint = (config: LedgerConfig): Record<string, unknown> => ({
+  weights: {
+    borrow: BORROW_POINTS_PER_GSUSD_DAY.toString(),
+    pool: POOL_POINTS_PER_GSUSD_DAY.toString(),
+    liquidity: LIQUIDITY_POINTS_PER_DOLLAR_DAY.toString(),
+  },
+  endTimestamp: config.pointsEndTimestamp,
+});
+
+/**
  * Identifies everything a stored figure depends on. A change to the deployment, the start
- * time, a tracking limit or the liquidity pool changes it, and the indexer then rebuilds
- * from the deploy block. Off, the liquidity dimension adds no key (JSON drops an undefined
- * value); turning it on, or naming another pool or position manager, changes the result.
+ * time, a tracking limit, the liquidity pool, a points weight or the program end changes
+ * it, and the indexer then rebuilds from the deploy block. Off, the liquidity dimension adds
+ * no key (JSON drops an undefined value); turning it on, or naming another pool or position
+ * manager, changes the result.
  */
 export const ledgerFingerprint = (config: LedgerConfig): string =>
   createHash('sha256')
     .update(
       JSON.stringify({
-        v: 1,
+        // 2: every record carries the points accumulators beside its three figures.
+        v: 2,
         chainId: config.chainId,
         vault: config.vault.toLowerCase(),
         pool: config.pool.toLowerCase(),
@@ -46,6 +67,7 @@ export const ledgerFingerprint = (config: LedgerConfig): string =>
         minTrackedPoolDeposit: MIN_TRACKED_POOL_DEPOSIT.toString(),
         maxAddresses: config.maxAddresses,
         liquidity: liquidityFingerprint(config),
+        points: pointsFingerprint(config),
       })
     )
     .digest('hex');

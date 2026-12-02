@@ -35,6 +35,11 @@ export interface LedgerConfig {
    * the liquidity dimension is off.
    */
   liquidity?: LiquidityConfig;
+  /**
+   * LEDGER_POINTS_END_TIMESTAMP, unix seconds: the points program earns nothing after it.
+   * Undefined when the program has no end. The three ledger figures keep counting either way.
+   */
+  pointsEndTimestamp?: number;
 }
 
 export type LedgerConfigResult =
@@ -133,6 +138,14 @@ export const parseLedgerConfig = (env: Record<string, string | undefined>): Ledg
       reason: `LEDGER_MAX_ADDRESSES must be a whole number from ${MIN_MAX_ADDRESSES} to ${MAX_MAX_ADDRESSES}.`,
     };
   }
+  const rawEnd = present(env['LEDGER_POINTS_END_TIMESTAMP']);
+  const pointsEndTimestamp = rawEnd === undefined ? undefined : wholeNumber(rawEnd, startTimestamp + 1, MAX_START_TIMESTAMP);
+  if (rawEnd !== undefined && pointsEndTimestamp === undefined) {
+    return {
+      ok: false,
+      reason: `LEDGER_POINTS_END_TIMESTAMP must be unix seconds after LEDGER_START_TIMESTAMP (${startTimestamp}) and at most ${MAX_START_TIMESTAMP}.`,
+    };
+  }
   const liquidity = parseLiquidity(env);
   if (!liquidity.ok) return { ok: false, reason: liquidity.reason };
   const indexer = parseIndexerConfig(env);
@@ -152,6 +165,7 @@ export const parseLedgerConfig = (env: Record<string, string | undefined>): Ledg
       maxAddresses,
       ...(indexer.config.maxBlockRange === undefined ? {} : { maxBlockRange: indexer.config.maxBlockRange }),
       ...(liquidity.liquidity === undefined ? {} : { liquidity: liquidity.liquidity }),
+      ...(pointsEndTimestamp === undefined ? {} : { pointsEndTimestamp }),
     },
   };
 };

@@ -1,5 +1,5 @@
 import { newAccount } from './account';
-import type { LedgerAccount } from './account';
+import type { Binding, LedgerAccount, PointsSettle } from './account';
 import type { LiquidityLimits, LiquidityPosition } from './liquidity';
 import type { PoolState } from './poolMirror';
 
@@ -11,7 +11,17 @@ export interface ReplayLimits {
   minTrackedDeposit: bigint;
   /** Set while the liquidity dimension is on. */
   liquidity?: LiquidityLimits;
+  /** The referral bindings the points accumulators are settled with, keyed by the lowercase referred wallet. */
+  bindings?: ReadonlyMap<string, Binding>;
+  /** LEDGER_POINTS_END_TIMESTAMP, when the points program has an end. */
+  pointsEnd?: number;
 }
+
+/** What `settle` needs to accrue one address's points: its binding and the program end. */
+export const pointsSettleOf = (limits: ReplayLimits, address: string): PointsSettle => ({
+  binding: limits.bindings?.get(address),
+  end: limits.pointsEnd,
+});
 
 /** The copy of the state one replay works on. */
 export interface Working {

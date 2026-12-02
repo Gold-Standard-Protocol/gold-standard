@@ -53,6 +53,11 @@ const accountSchema = z.strictObject({
   // Liquidity value in range and liquidity held over time: absent on a record that has neither.
   l: decimal.optional(),
   lr: decimal.optional(),
+  // The points accumulators (borrow, pool, liquidity, bound): absent on a record that has none.
+  pb: decimal.optional(),
+  pp: decimal.optional(),
+  pl: decimal.optional(),
+  pr: decimal.optional(),
 });
 
 const positionSchema = z.strictObject({ o: lowercaseAddress, l: decimal, a: tick, b: tick, v: decimal });
@@ -90,6 +95,10 @@ export const encodeAccount = (account: LedgerAccount): string =>
     t: account.ts,
     ...(account.liquidity === 0n ? {} : { l: account.liquidity.toString() }),
     ...(account.liquidityRaw === 0n ? {} : { lr: account.liquidityRaw.toString() }),
+    ...(account.points.borrowRaw === 0n ? {} : { pb: account.points.borrowRaw.toString() }),
+    ...(account.points.poolRaw === 0n ? {} : { pp: account.points.poolRaw.toString() }),
+    ...(account.points.liquidityRaw === 0n ? {} : { pl: account.points.liquidityRaw.toString() }),
+    ...(account.points.boundRaw === 0n ? {} : { pr: account.points.boundRaw.toString() }),
   });
 
 export const decodeAccount = decodeWith(
@@ -105,6 +114,12 @@ export const decodeAccount = decodeWith(
     poolRaw: BigInt(stored.p),
     liquidityRaw: BigInt(stored.lr ?? '0'),
     ts: stored.t,
+    points: {
+      borrowRaw: BigInt(stored.pb ?? '0'),
+      poolRaw: BigInt(stored.pp ?? '0'),
+      liquidityRaw: BigInt(stored.pl ?? '0'),
+      boundRaw: BigInt(stored.pr ?? '0'),
+    },
   })
 );
 

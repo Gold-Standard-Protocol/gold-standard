@@ -25,12 +25,18 @@ From mainnet block one, the protocol operates a **Gold Standard Usage Ledger**: 
 - The ledger is published by the API as one downloadable file of every address, with a SHA-256 hash that anyone can recompute from on-chain events.
 - The ledger is complete by rule: no record is ever deleted.
 - The ledger ships with an explicit, permanent disclaimer: **no token exists, no token is promised, the ledger confers no rights and may never confer any**. The disclaimer is part of the terms of service and every page that displays the ledger.
-- There is no points marketing, no multiplier campaigns and no implied conversion. This is the only usage-tracking design compatible with the project's honesty rule, and it preserves full retroactive optionality if a token is ever issued.
-- Real user incentives come from real yield that already exists in the protocol: StabilityPool depositors earn discounted liquidation collateral by design.
+- There is no implied conversion: no page, file or figure says what recorded usage may lead to. This preserves full retroactive optionality if a token is ever issued.
+- Real yield already exists in the protocol: StabilityPool depositors earn discounted liquidation collateral by design. A points program is computed beside the ledger to recognise early participation while that yield is small (revision of 1 December 2026, below).
 
 **Revision, 22 November 2026 (documented decision).** This section said "epoch-weighted"; an epoch was never defined, and the ledger has always been weighted by the second, so the opening sentence now says "time-weighted" and three points were added: how usage is weighted, how the ledger is published and that it is complete by rule. Nothing else in this policy changed. The operator sheet is [`USAGE_LEDGER.md`](USAGE_LEDGER.md).
 
 **Clarification, 23 November 2026.** No substance of this policy changed. Three wordings in this section are read as follows. "Complete by rule" means that a record, once opened, is never deleted; the operator sheet states the two tracking minimums below which no record is opened and the caps at which the ledger marks itself incomplete until they are raised. "Terms of service" is, today, the dapp's Terms page, which carries the disclaimer among statements the project already publishes and the conditions on which the software is offered ([`LAUNCH.md`](LAUNCH.md)). "Retroactive optionality" here and "retroactive allocation against the Usage Ledger" in section 4 are constraints on a token design if the section 3 gate ever fires. They are stated in this policy and nowhere else: the ledger records the past and confers no rights, and none of its pages, files or figures says what a figure may lead to.
+
+**Revision, 1 December 2026 (documented decision).** The project runs a points program beside the ledger; the operator sheet is [`POINTS.md`](POINTS.md). The reason is a specific shortfall, which is the condition this policy set for revisiting incentives: at launch the liquidity side has little yield of its own. The StabilityPool earns only when liquidations happen, a small GSUSD pool on Uniswap earns few fees, and GSUSD needs depth in its market before it is useful to borrowers. Points score the ledger's three dimensions with published weights per dollar per day (liquidity in range 5, StabilityPool deposits 2, vault debt 1), a leaderboard and referrals. The words "no points marketing" are withdrawn. There are still no multiplier campaigns: every day counts the same. Everything else stands:
+
+- No token exists and no token is promised. Points have no monetary value, cannot be redeemed and confer no rights, and the page that shows them says so at all times.
+- There is still no implied conversion. No page, file or figure says what points may lead to. Sections 3 and 4 are unchanged: they refer to the ledger, not to points.
+- The ledger itself stays what it was: an unweighted, complete, published record, weighted by time alone. Every point is computed from the same on-chain events, so anyone can recompute a score.
 
 ## 3. Published TGE triggers
 

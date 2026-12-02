@@ -25,12 +25,13 @@ describe('routeTitle', () => {
 		expect(routeTitle('/terms', true)).toBe('Terms · Gold Standard');
 	});
 
-	it('names the ledger page only in a build that has it', () => {
-		expect(routeTitle('/ledger', true)).toBe('Usage Ledger · Gold Standard');
-		expect(routeTitle('/ledger', false)).toBeUndefined();
+	it('names the points page only in a build that has it, and no longer the ledger page it replaced', () => {
+		expect(routeTitle('/points', true)).toBe('Points · Gold Standard');
+		expect(routeTitle('/points', false)).toBeUndefined();
+		expect(routeTitle('/ledger', true)).toBeUndefined();
 	});
 
-	it('leaves every other route as it was, and the ledger page out of the live route list', () => {
+	it('leaves every other route as it was, and the points page out of the live route list', () => {
 		for (const enabled of [true, false]) {
 			expect(routeTitle('/vault', enabled)).toBe('Borrow · Gold Standard');
 			expect(routeTitle('/docs/faq', enabled)).toBeUndefined();
@@ -73,7 +74,7 @@ describe('routeDescription', () => {
 	});
 
 	it('uses no contraction, no dash as punctuation and no exclamation mark', () => {
-		for (const text of [...Object.values(ROUTE_DESCRIPTIONS), routeDescription('/ledger', true) ?? '']) {
+		for (const text of [...Object.values(ROUTE_DESCRIPTIONS), routeDescription('/points', true) ?? '']) {
 			expect(text).not.toMatch(/n['’]t\b|[—–]|\s-\s|!/);
 		}
 	});
@@ -82,9 +83,10 @@ describe('routeDescription', () => {
 		for (const text of Object.values(ROUTE_DESCRIPTIONS).slice(1)) expect(text).not.toMatch(/XAUT/i);
 	});
 
-	it('describes the ledger page only in a build that has it, with the policy sentence', () => {
-		expect(routeDescription('/ledger', false)).toBeUndefined();
-		expect(routeDescription('/ledger', true)).toContain('No token exists, no token is promised');
+	it('describes the points page only in a build that has it, with what points are not', () => {
+		expect(routeDescription('/points', false)).toBeUndefined();
+		expect(routeDescription('/points', true)).toContain('Points have no monetary value. No token exists and none is promised.');
+		expect(routeDescription('/ledger', true)).toBeUndefined();
 	});
 
 	it('leaves a docs route to the docs page, which describes itself', () => {

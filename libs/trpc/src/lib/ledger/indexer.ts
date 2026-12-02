@@ -1,7 +1,10 @@
 import { describeError } from '../config/redact';
 import { isRangeError, MIN_BLOCK_RANGE, narrowerSpan, startingSpan } from '../indexer/vaultOwnerIndexer';
 import type { Address } from 'viem';
-import type { LedgerAccount } from './account';
+import { REFERRAL_PRUNE_AT, REFERRAL_UNCONFIRMED_GRACE_SECONDS, REFERRAL_WARN_AT } from '../points/limits';
+import { buildSnapshot, changedRefIncome } from '../points/totals';
+import type { RefIncome } from '../points/totals';
+import type { Binding, LedgerAccount } from './account';
 import type { LedgerChainClient } from './chainClient';
 import type { LedgerMeta } from './codec';
 import type { LedgerConfig } from './env';
@@ -31,6 +34,12 @@ export interface IndexerMemory {
   /** The stateId the in-memory accounts correspond to; null when they must be reloaded. */
   stateId: string | null;
   accounts: ReadonlyMap<string, LedgerAccount>;
+  /** Points program: the referral bindings, keyed by the lowercase referred wallet. */
+  referrals: ReadonlyMap<string, Binding>;
+  /** The referral hash length at the last load; -1 before the first. */
+  referralCount: number;
+  /** The referrer income entries this process last wrote. */
+  refincomeWritten: ReadonlyMap<string, RefIncome>;
   /** Where the next debt audit starts among the accounts that owe. */
   debtAuditOffset: number;
   /** The tracked liquidity positions, keyed by token id; empty while the dimension is off. */
@@ -44,16 +53,20 @@ export interface IndexerMemory {
 export const createIndexerMemory = (): IndexerMemory => ({
   stateId: null,
   accounts: new Map(),
+  referrals: new Map(),
+  referralCount: -1,
+  refincomeWritten: new Map(),
   debtAuditOffset: 0,
   positions: new Map(),
   liquiditySource: null,
   positionAuditOffset: 0,
 });
 
-/** Forgets the indexed state so the next run reloads it. */
+/** Forgets the indexed state so the next run reloads it. Bindings are not indexed state. */
 const dropMemory = (memory: IndexerMemory): void => {
   memory.stateId = null;
   memory.accounts = new Map();
+  memory.refincomeWritten = new Map();
   memory.positions = new Map();
 };
 
@@ -142,6 +155,15 @@ const syncMemory = async (context: RunContext, meta: LedgerMeta): Promise<void> 
     memory.accounts = accounts;
     memory.positions = positions;
     memory.stateId = meta.stateId;
+    memory.refincomeWritten = new Map();
+  }
+  const referrals = await store.loadReferrals(memory.referralCount);
+  if (referrals !== undefined) {
+    memory.referrals = referrals.bindings;
+    memory.referralCount = referrals.count;
+    if (referrals.invalid > 0) {
+      console.warn(`Points program ignored ${referrals.invalid} unreadable referral binding(s).`);
+    }
   }
 };
 
@@ -195,6 +217,8 @@ const applyWindow = async (
       start: config.startTimestamp,
       maxAccounts: config.maxAddresses,
       minTrackedDeposit: MIN_TRACKED_POOL_DEPOSIT,
+      bindings: memory.referrals,
+      ...(config.pointsEndTimestamp === undefined ? {} : { pointsEnd: config.pointsEndTimestamp }),
       ...(source === undefined ? {} : { liquidity: liquidityLimits(source) }),
     }
   );
@@ -358,14 +382,73 @@ const auditDebts = async (context: RunContext, block: bigint): Promise<ChainChec
 };
 
 /**
- * Step 8: the fresh stamp. Only a state that was read to the target and passed the
- * comparison with the chain gets one, and the readers answer from nothing else.
+ * Keeps the referral store from filling for good. A binding costs nothing to make, so past
+ * REFERRAL_PRUNE_AT the bindings of wallets that never got a ledger record are removed
+ * once they are older than the grace period. A wallet with a record keeps its binding
+ * always. Returns the lowercase referrers that lost a binding. Skipped while the ledger is
+ * incomplete, because a wallet the cap refused has no record through no fault of its own.
  */
-const publishStamp = async (context: RunContext, indexed: LedgerMeta): Promise<void> => {
-  const { store, memory, clock } = context;
+const pruneUnconfirmedReferrals = async (context: RunContext, meta: LedgerMeta): Promise<Set<string>> => {
+  const { store, memory } = context;
+  const affected = new Set<string>();
+  if (memory.referralCount >= REFERRAL_WARN_AT) {
+    console.warn(
+      `Points referral store holds ${memory.referralCount} bindings; unconfirmed ones are removed from ${REFERRAL_PRUNE_AT}.`
+    );
+  }
+  if (memory.referralCount < REFERRAL_PRUNE_AT || meta.truncated) return affected;
+  const cutoff = meta.asOfTimestamp - REFERRAL_UNCONFIRMED_GRACE_SECONDS;
+  const kept = new Map<string, Binding>();
+  const dropped: string[] = [];
+  for (const [wallet, binding] of memory.referrals) {
+    if (memory.accounts.has(wallet) || binding.boundAt > cutoff) {
+      kept.set(wallet, binding);
+    } else {
+      dropped.push(wallet);
+      affected.add(binding.referrer.toLowerCase());
+    }
+  }
+  if (dropped.length === 0) return affected;
+  await store.dropBindings(dropped);
+  memory.referrals = kept;
+  // Bindings may have arrived meanwhile, so the next run reads the hash again.
+  memory.referralCount = -1;
+  console.warn(`Points referral store: removed ${dropped.length} bindings of wallets with no ledger record.`);
+  return affected;
+};
+
+/**
+ * Step 8: the fresh stamp and, in the same commit, the points program's leaderboard and
+ * referrers' income as of the cursor. Only a state that was read to the target and passed
+ * the comparison with the chain gets a stamp, and the readers answer from nothing else.
+ * The snapshot reads the records and writes none: the ledger's figures are not touched.
+ */
+const publishStamp = async (context: RunContext, indexed: LedgerMeta, cursor: bigint): Promise<void> => {
+  const { store, config, memory, clock } = context;
+  const lostBindings = await pruneUnconfirmedReferrals(context, indexed);
+  const snapshot = buildSnapshot({
+    accounts: memory.accounts,
+    bindings: memory.referrals,
+    pool: decodePool(indexed.pool),
+    asOfBlock: cursor,
+    asOfTimestamp: indexed.asOfTimestamp,
+    start: config.startTimestamp,
+    end: config.pointsEndTimestamp,
+  });
+  const refincome = changedRefIncome(snapshot.refincome, memory.refincomeWritten);
+  for (const referrer of lostBindings) {
+    if (!snapshot.refincome.has(referrer)) refincome.set(referrer, { raw: 0n, n: 0 });
+  }
   const next: LedgerMeta = { ...indexed, stateId: newStateId(), syncedAt: String(clock()) };
-  const accepted = await store.commit(indexed.stateId, { meta: next, accounts: new Map() });
-  adopt(memory, accepted, next, memory.accounts);
+  const accepted = await store.commit(indexed.stateId, {
+    meta: next,
+    accounts: new Map(),
+    refincome,
+    leaderboard: snapshot.leaderboard,
+  });
+  if (adopt(memory, accepted, next, memory.accounts)) {
+    memory.refincomeWritten = new Map([...memory.refincomeWritten, ...refincome]);
+  }
 };
 
 /**
@@ -421,7 +504,7 @@ const run = async (context: RunContext): Promise<void> => {
   if (!meta.truncated && outcome.meta.truncated) {
     console.warn(capReachedLine(config, outcome.meta));
   }
-  await publishStamp(context, outcome.meta);
+  await publishStamp(context, outcome.meta, cursor);
 };
 
 /**

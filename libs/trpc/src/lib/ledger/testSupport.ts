@@ -1,4 +1,4 @@
-import type { Address } from 'viem';
+import type { Address, Hex } from 'viem';
 import type { ChainPosition, LiquidityFacts, LedgerChainClient, PoolChainState } from './chainClient';
 import type { LedgerConfig } from './env';
 import { decodeLedgerLogs, isLiquidityEvent, isVaultDebtEvent } from './events';
@@ -71,6 +71,8 @@ export interface FakeChain extends LedgerChainClient {
   /** Replace to make the position manager or the pool answer something else, or fail. */
   positionOverride: ((block: bigint, tokenId: bigint, truth: ChainPosition | undefined) => ChainPosition | undefined) | undefined;
   poolTickOverride: ((block: bigint, truth: number | null) => number | null) | undefined;
+  /** Replace to make a contract wallet's signature verify, or the endpoint fail. */
+  verify: (args: { address: Address; message: string; signature: Hex }) => Promise<boolean>;
   /**
    * Adds a log. Logs of one block share a transaction unless `transaction` names another:
    * any short label, turned into a hash.
@@ -132,6 +134,7 @@ export const createFakeChain = (config: LedgerConfig = testConfig()): FakeChain 
     positionReads: [],
     positionOverride: undefined,
     poolTickOverride: undefined,
+    verify: async () => false,
     setPosition: (block, tokenId, position) => {
       const key = tokenId.toString();
       chain.positionHistory.set(key, [...(chain.positionHistory.get(key) ?? []), { block, position }]);
@@ -226,6 +229,7 @@ export const createFakeChain = (config: LedgerConfig = testConfig()): FakeChain 
       const truth = last !== undefined && last.kind === 'poolTick' ? last.tick : null;
       return chain.poolTickOverride === undefined ? truth : chain.poolTickOverride(block, truth);
     },
+    verifyMessage: (args) => chain.verify(args),
   };
   return chain;
 };

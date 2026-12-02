@@ -687,7 +687,7 @@ A `VITE_TARGET_CHAIN_ID=1` build also refuses, with every problem in one message
 
 It warns, and continues, when `VITE_WALLETCONNECT_PROJECT_ID` is absent.
 
-The dapp block carries `VITE_LEDGER_ENABLED=true`: the Usage Ledger page, with its
+The dapp block carries `VITE_LEDGER_ENABLED=true`: the points page, which carries the Usage Ledger's download, with its
 disclaimer, is part of the launch build (section 4.6). Leave the line as printed.
 
 ```bash
@@ -782,6 +782,7 @@ Record the commit and the CID together in the release notes. The builds publishe
 | 2026-11-30 | `cc3203cafe423bb9be50db3f934c4ce70c7b63b1` | `cc3203cafe` | `bafybeifnglmvhb25ifwsi43osd5meapcjf7qdbr4v2m6jyuftshumsgfru` |
 | 2026-11-30 | `ea7030388e970baa2e5b35e30ee1ebf5eccbd3d9` | `ea7030388e` | `bafybeiepizl33hlf3wk26u4gbo4aosrkcrfgsrv27pdgwad74jbswggrgi` |
 | 2026-12-01 | `d881fe93ccc6d1574decff9a2b7bed328bb9c16b` | `d881fe93cc` | `bafybeihibstlomdsk3xxwcnp4m4zlklxe4vaib546xyvamzmp3fep2kohq` |
+| 2026-12-01 | `224baae527ba9b5a1d1f29e96bcd032df8c7c60f` | `224baae527` | `bafybeidvveakci6ngo2ezjl3bxztdhco37zfcebevk3ma7jvtyw6jxpmbu` |
 
 The ENS record names the latest once the owner wallet has set it; read the record to see which build the name serves. The build expects to sit at
 an origin root, which an ENS gateway or the mirror provides. It does not work under a path
@@ -811,7 +812,7 @@ After each release, compare the response headers of `/` with `_headers` line by 
 
 The build finishes `sitemap.xml` itself: every page carries the day of the commit the
 build was made from (`VITE_BUILD_DATE=YYYY-MM-DD` on a build server without git), and a
-build with `VITE_LEDGER_ENABLED=true` lists the ledger page.
+build with `VITE_LEDGER_ENABLED=true` lists the points page.
 
 The mirror is a convenience. The ENS name is what users verify, so the footer on both must
 show the same commit.
@@ -933,7 +934,7 @@ publish it and how to recover.
 | `LEDGER_CONFIRMATIONS` | API env, printed | Blocks behind the head the ledger index stops at; printed as 12, which is also the value when unset |
 | `LEDGER_LIQUIDITY_POOL_ADDRESS` | API env, printed as a comment, set once the pool exists | The Uniswap v3 pool whose positions are recorded as the third dimension: the official pool of GSUSD against a dollar stablecoin. Unset, together with the next variable: liquidity is not recorded and nothing about it is shown. Setting, changing or removing it recomputes the whole ledger (`docs/USAGE_LEDGER.md` sections 1.3 and 2) |
 | `LEDGER_LIQUIDITY_POSITION_MANAGER` | API env, printed as a comment, set once the pool exists | The Uniswap v3 NonfungiblePositionManager of the chain. Set it together with the pool address or leave both unset; one without the other leaves the whole ledger dormant with a line that says so |
-| `VITE_LEDGER_ENABLED` | Dapp build, printed as `true` | The exact value `true` adds the Usage Ledger page and its navigation entry. `false`, or leaving the variable unset, leaves the page out, with no ledger code in the bundle. Any other value stops the build |
+| `VITE_LEDGER_ENABLED` | Dapp build, printed as `true` | The exact value `true` adds the points page (with the Usage Ledger's download) and its navigation entry. `false`, or leaving the variable unset, leaves the page out, with no ledger code in the bundle. Any other value stops the build |
 
 `TRUST_PROXY_HOPS=1` in the API block is correct for this shape: Caddy is the one hop. The
 API binds `127.0.0.1` by default (`API_HOST`, which the printed block sets explicitly), so

@@ -136,8 +136,8 @@ export default function SimpleGuidePage() {
             detail: (
               <>
                 Your position appears under &ldquo;Positions&rdquo; on Uniswap, marked
-                &ldquo;In range&rdquo;. The <Link to="/ledger">Usage Ledger</Link> shows
-                the record of your wallet once it has caught up.
+                &ldquo;In range&rdquo;. The <Link to="/points">Points</Link> page shows
+                the points of your wallet once it has caught up.
               </>
             ),
           },

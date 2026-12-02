@@ -60,16 +60,16 @@ export const PRIMARY_NAV: NavLink[] = [
   { to: '/docs', label: 'Docs' },
 ];
 
-const LEDGER_NAV_LINK: NavLink = { to: '/ledger', label: 'Ledger' };
+const POINTS_NAV_LINK: NavLink = { to: '/points', label: 'Points' };
 
 /**
- * The primary navigation of a build. With the ledger page off it is PRIMARY_NAV itself,
- * unchanged; with it on, Ledger follows Swap.
+ * The primary navigation of a build. With the points page off it is PRIMARY_NAV itself,
+ * unchanged; with it on, Points follows Swap.
  */
-export function primaryNav(ledgerEnabled: boolean): readonly NavLink[] {
-  if (!ledgerEnabled) return PRIMARY_NAV;
+export function primaryNav(pointsEnabled: boolean): readonly NavLink[] {
+  if (!pointsEnabled) return PRIMARY_NAV;
   const after = PRIMARY_NAV.findIndex((link) => link.to === '/swap') + 1;
-  return [...PRIMARY_NAV.slice(0, after), LEDGER_NAV_LINK, ...PRIMARY_NAV.slice(after)];
+  return [...PRIMARY_NAV.slice(0, after), POINTS_NAV_LINK, ...PRIMARY_NAV.slice(after)];
 }
 
 /**
@@ -178,20 +178,27 @@ export const CHECK_IT = {
 } as const;
 
 /**
- * The one dark band on the page: the ask to add liquidity. The ledger sentence states what
- * the ledger records and nothing else (docs/TOKEN_POLICY.md section 2): it never says or
- * suggests that a recorded figure leads to anything.
+ * The one dark band on the page: the ask to add liquidity. The points line names a source
+ * of points and nothing else (docs/TOKEN_POLICY.md section 2): it never says or suggests that
+ * points lead to anything. Its rate is not written here: the band reads it from the API and
+ * shows no line until the API has answered.
  */
 export const POOL_BAND = {
   eyebrow: 'Early days',
   title: 'Back the pool.',
   detail:
     'GSUSD trades against USDC on Uniswap. Add both to the pool and earn its trading fees. The deeper the pool, the closer everyone gets in and out to $1.',
-  ledgerLine: 'Liquidity in range is recorded in the Usage Ledger.',
+  /** `highest` is true only when the API's liquidity rate is above its other two rates. */
+  pointsLine: (points: string, highest: boolean) => {
+    const rate = `${points} ${Number(points) === 1 ? 'point' : 'points'} per dollar per day`;
+    return highest
+      ? `Liquidity in range earns the highest rate in the points program: ${rate}.`
+      : `Liquidity in range earns ${rate} in the points program.`;
+  },
   primaryCta: 'Add liquidity',
   /** Shown in place of the button by a build whose chain has no GSUSD pool. */
   noPool: 'The GSUSD pool is on Ethereum mainnet.',
-  ledgerCta: { label: 'View the ledger', to: '/ledger' },
+  pointsCta: { label: 'View points', to: '/points' },
 } as const;
 
 export const COLLATERAL = {

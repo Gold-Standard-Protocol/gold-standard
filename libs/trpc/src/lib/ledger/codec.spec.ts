@@ -1,4 +1,4 @@
-import { newAccount } from './account';
+import { newAccount, ZERO_POINTS } from './account';
 import type { LedgerAccount } from './account';
 import { decodeAccount, decodeMeta, decodePosition, encodeAccount, encodeMeta, encodePosition } from './codec';
 import type { LedgerMeta } from './codec';
@@ -17,6 +17,7 @@ const account: LedgerAccount = {
   poolRaw: 0n,
   liquidityRaw: 0n,
   ts: 1_800_000_000,
+  points: ZERO_POINTS,
 };
 
 const meta: LedgerMeta = {

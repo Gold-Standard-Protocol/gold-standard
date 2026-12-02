@@ -76,6 +76,12 @@ export interface LedgerChainClient {
   readPositions(block: bigint, tokenIds: readonly bigint[]): Promise<(ChainPosition | undefined)[]>;
   /** The liquidity pool's tick at the end of `block`; null while the pool is not initialized. */
   readPoolTick(block: bigint): Promise<number | null>;
+  /**
+   * True when `signature` is the address's signature of `message`, including contract
+   * wallets (ERC-1271, by eth_call). False when it is not; throws when the endpoint
+   * could not be asked. Used by the points program's referral binding alone.
+   */
+  verifyMessage(args: { address: Address; message: string; signature: Hex }): Promise<boolean>;
 }
 
 const POOL_ABI = parseAbi([
@@ -230,5 +236,6 @@ export const createLedgerChainClient = (config: LedgerConfig): LedgerChainClient
       const [sqrtPriceX96, tick] = await client.readContract({ address: pool, abi: UNISWAP_POOL_ABI, functionName: 'slot0', blockNumber: block });
       return sqrtPriceX96 === 0n ? null : tick;
     },
+    verifyMessage: (args) => client.verifyMessage(args),
   };
 };

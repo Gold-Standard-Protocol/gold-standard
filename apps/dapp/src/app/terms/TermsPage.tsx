@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { SectionHeader } from '../components/marketing/Section';
 import { TERMS_COPY } from '../content/terms';
 import { Prose } from '../docs/components/DocComponents';
-import { LEDGER_ENABLED } from '../ledger/ledgerFlag';
+import { POINTS_ENABLED } from '../points/pointsFlag';
 import { IS_MAINNET_BUILD } from '../lib/network';
 
 const { software, isNot, risks, ownRisk, license, ledger } = TERMS_COPY;
@@ -70,7 +70,7 @@ export default function TermsPage() {
 				<p data-testid="terms-ledger-clause">
 					<strong>{ledger.clause.text}</strong>
 				</p>
-				{LEDGER_ENABLED && (
+				{POINTS_ENABLED && (
 					<p>
 						<Link to={ledger.pageLink.to}>{ledger.pageLink.label}</Link>
 					</p>

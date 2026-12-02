@@ -23,3 +23,11 @@ export const runLedgerExport = async (): Promise<LedgerExport | undefined> => {
 
 export { ledgerToCsv } from './export';
 export type { LedgerExport } from './export';
+
+// The points program's two operator runs (docs/POINTS.md sections 6 and 7) ship through this
+// entry point as well: like the export above they read the API's environment and start no
+// server, queue or worker.
+export { runStandingsExport, standingsToCsv } from '../points/standingsCli';
+export type { Standings } from '../points/standingsCli';
+export { runReferralRestore } from '../points/restoreCli';
+export type { RestoreReport } from '../points/restoreCli';

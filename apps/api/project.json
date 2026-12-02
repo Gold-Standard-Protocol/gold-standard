@@ -61,6 +61,36 @@
         "platform": "node",
         "minify": false
       }
+    },
+    "build-restore": {
+      "executor": "@nx/esbuild:esbuild",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "options": {
+        "main": "apps/api/src/restoreReferrals.ts",
+        "outputPath": "dist/apps/api-restore",
+        "outputFileName": "restoreReferrals.js",
+        "tsConfig": "apps/api/tsconfig.app.json",
+        "assets": [],
+        "platform": "node",
+        "minify": false
+      }
+    },
+    "build-standings": {
+      "executor": "@nx/esbuild:esbuild",
+      "outputs": [
+        "{options.outputPath}"
+      ],
+      "options": {
+        "main": "apps/api/src/exportStandings.ts",
+        "outputPath": "dist/apps/api-standings",
+        "outputFileName": "exportStandings.js",
+        "tsConfig": "apps/api/tsconfig.app.json",
+        "assets": [],
+        "platform": "node",
+        "minify": false
+      }
     }
   }
 }

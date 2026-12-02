@@ -57,10 +57,11 @@ describe('terms copy', () => {
 		}
 	);
 
-	it('carries the Usage Ledger clause in the exact words of the token policy and of the ledger page', async () => {
+	it('carries the Usage Ledger clause in the exact words of the token policy and of the record card of the points page', async () => {
 		expect(ledger.clause.text).toBe('No token exists, no token is promised, the ledger confers no rights and may never confer any.');
-		const { LEDGER_COPY } = await import('./ledger');
-		expect(ledger.clause.text).toBe(LEDGER_COPY.disclaimer);
+		const { POINTS_COPY } = await import('./points');
+		expect(ledger.clause.text).toBe(POINTS_COPY.record.clause);
+		expect(ledger.pageLink.to).toBe('/points');
 	});
 
 	it('builds the experimental sentence from the fragments the security page holds', () => {

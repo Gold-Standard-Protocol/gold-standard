@@ -20,10 +20,19 @@ pool deposit below 1 GSUSD and a liquidity position worth less than 1 dollar ope
 incomplete, on the page, in the API and in the file, until the operator raises the cap; the
 rebuild that follows gives every refused address its record with its full history.
 
-The ledger is a record of the past and nothing else. It has no points, no weight that
-favors one kind of usage or one period over another, no campaign, no ranking of addresses
-and no figure that adds the dimensions together. Section 9 lists what must never
-be added to it.
+The ledger is a record of the past and nothing else. The ledger itself has no weight that
+favors one kind of usage or one period over another, no ranking of addresses and no figure
+that adds the dimensions together. Section 9 lists what must never be added to it.
+
+**Revision, 1 December 2026 (documented decision).** The project now runs a points program
+([`POINTS.md`](POINTS.md)), recorded in `docs/TOKEN_POLICY.md` section 2 under the same
+date. It is computed beside the ledger, in the same indexing pass and from the same
+balances, with a weight per activity, a leaderboard and referrals. The ledger itself stays
+an unweighted record: its three figures, its API answers, its export and its download are
+what they were, and none of them carries a points figure, a rank or a sum. Earlier wording
+in this sheet that ruled points out altogether is replaced by section 9 as it stands now.
+Points are a record of participation, have no monetary value and cannot be redeemed; no
+token exists and none is promised.
 
 The ledger is off unless it is configured. A deployment that sets none of the variables in
 section 2 has no ledger page, no ledger queue, no worker, no Redis connection and no RPC
@@ -270,16 +279,20 @@ answers `unavailable` until the two variables are corrected or both are removed.
 
 Setting the two variables, removing them or naming another pool or position manager
 recomputes the whole ledger from `GOLD_VAULT_DEPLOY_BLOCK`. So does changing
-`LEDGER_START_TIMESTAMP` or `LEDGER_MAX_ADDRESSES`.
+`LEDGER_START_TIMESTAMP` or `LEDGER_MAX_ADDRESSES`, and so does a change to the points
+schedule or to `LEDGER_POINTS_END_TIMESTAMP` (`POINTS.md` sections 2 and 4), because the
+points figures are kept on the same records. Such a recomputation leaves the three ledger
+figures exactly as they were.
 
-There is no variable that ends the recording. The ledger records for as long as it is
+There is no variable that ends the recording. `LEDGER_POINTS_END_TIMESTAMP` ends the
+accrual of points and nothing else. The ledger records for as long as it is
 configured. To stop it, turn it off (section 4) after archiving it (section 7.3).
 
 Dapp build:
 
 | Variable | Meaning |
 | --- | --- |
-| `VITE_LEDGER_ENABLED` | The exact value `true` adds the Usage Ledger page at `/ledger` and its navigation entry. `false` or unset leaves the page out: it is compiled out, and the build stops if any ledger code reaches the bundle. Any other value stops the build. |
+| `VITE_LEDGER_ENABLED` | The exact value `true` adds the points page at `/points`, which carries the ledger's download, and its navigation entry. `false` or unset leaves the page out: it is compiled out, and the build stops if any ledger code reaches the bundle. Any other value stops the build. |
 
 ## 3. Turning the ledger on
 
@@ -358,16 +371,22 @@ deploy block.
 redis-cli -u "$REDIS_URL" DEL "<namespace>:ledger:v1:<chain id>:<vault address, lowercase>:meta"
 ```
 
-Keys, all under `<namespace>:ledger:v1:<chain id>:<vault address, lowercase>`, all
-recomputable from the chain, all with a seven day expiry that every run renews:
+The ledger's keys, all under `<namespace>:ledger:v1:<chain id>:<vault address, lowercase>`,
+all recomputable from the chain, all with a seven day expiry that every run renews:
 
 | Key | Content |
 | --- | --- |
 | `:meta` | Cursor, pool mirror, the liquidity pool's tick, time stamp |
-| `:accounts` | One record per address: its balances and its three figures. Records are only ever added and updated |
+| `:accounts` | One record per address: its balances and its three figures, and beside them the points program's accumulators. Records are only ever added and updated |
 | `:positions` | One record per tracked liquidity position (absent while that dimension is off) |
 
-A lost Redis costs nothing but the time of a rebuild.
+A lost Redis costs the ledger nothing but the time of a rebuild.
+
+The points program keeps three more keys under the same scope (`POINTS.md` section 5):
+`:leaderboard` and `:refincome`, which are recomputable and expire like the keys above, and
+`:referrals`, the referral bindings, which cannot be recomputed from the chain, have no
+expiry and are kept by a rebuild. A lost Redis does cost those bindings; `POINTS.md`
+section 6 says how to restore them.
 
 ## 6. Limits
 
@@ -569,36 +588,51 @@ recorded.
 Beside the two queries the API serves the whole record at `/usage-ledger.csv` and
 `/usage-ledger.json` (section 7.1).
 
-The page at `/ledger` shows the connected wallet its own record, what the ledger records,
-the link to download the whole record with its block and hash, and where this sheet is. It
-shows the disclaimer in plain text at all times, with a link to the terms at `/terms`,
-which carry the same sentence.
+The dapp has no ledger page of its own since 1 December 2026: the points page at `/points`
+(`POINTS.md`) carries the link to download the whole record with its block and hash, and
+`/ledger` redirects there.
 
-## 9. What must never be added
+## 9. What must never be added to the ledger
 
-`docs/TOKEN_POLICY.md` section 2 rules out points marketing, multiplier campaigns and
-implied conversion. For the code and the copy that means, permanently:
+**Revision, 1 December 2026 (documented decision).** This section used to rule out points,
+weights, rankings, invitations and bonuses anywhere in the code and the copy, following the
+sentence in `docs/TOKEN_POLICY.md` section 2 that the policy withdrew on this date. The
+project now runs a points program, which is computed beside the ledger and described in
+[`POINTS.md`](POINTS.md). The rules below are what remains, and they are about the ledger
+itself: its three figures, its API answers (`ledgerRouter`), its export, its download and
+the part of a page that shows them.
 
-- no weight or rate on any dimension or period: every second of every dimension counts once;
-- no figure that combines the dimensions, in storage, in the API, in the export or on a
-  page;
-- no ranking, no list of addresses ordered by size and no position of an address among
-  others;
-- no invitation scheme and no bonus of any kind;
-- no period with a start and an end that is presented as a campaign;
-- no wording that calls a figure points, a score, a reward or something earned, and no
-  wording about what a figure may lead to;
-- no page that shows the ledger without the disclaimer in plain text;
+For the ledger that means, permanently:
+
+- no weight or rate on any dimension or period: in the ledger's figures every second of
+  every dimension counts once;
+- no ledger figure that combines the dimensions, in storage, in the ledger's API answers,
+  in the export or in the download;
+- no ranking in the ledger: its files list addresses in address order and its answers give
+  no position of an address among others;
+- no ledger figure derived from a points figure. The points accumulators sit on the same
+  record in their own fields and are read by the points program alone;
+- no wording about what a ledger figure may lead to, and no wording about what points may
+  lead to either;
+- no display of the ledger without the disclaimer in plain text;
 - no deletion, eviction or expiry of a record.
 
-The specs enforce the part of this that code can check: the copy spec of the page
-(`apps/dapp/src/app/content/ledger.spec.ts`), the reader and export specs in
-`libs/trpc/src/lib/ledger/` and the end-to-end spec `apps/dapp-e2e/src/15-ledger.spec.ts`.
-A change that needs one of those assertions weakened is a change of policy and goes to the
-owner first.
+What the points program adds is kept apart from all of the above: its weights apply to the
+points accumulators only, its leaderboard and its standings export are its own, and its
+referrals change no ledger figure. Points are a record of participation. They have no
+monetary value and cannot be redeemed. No token exists and none is promised.
+
+The specs enforce the part of this that code can check. The reader and export specs in
+`libs/trpc/src/lib/ledger/` hold the ledger's answers and files to three unweighted
+figures in address order, and they pass unchanged with the program in place. The specs in
+`libs/trpc/src/lib/points/` check that settling a record with a referral binding or a
+program end leaves its three ledger figures as they are, and that a ledger computed with
+bindings equals one computed without. A change that needs one of those assertions weakened
+is a change of policy and goes to the owner first.
 
 One sentence elsewhere does connect the ledger to a possible future: section 4 of the policy
 makes "retroactive allocation against the Usage Ledger" a constraint on a token design, if
-the triggers of its section 3 are ever met. That sentence belongs to the policy alone. The
-rule above stands for everything the ledger itself shows or serves: its page, its API
-answers and its files say what was recorded and nothing about what a figure may lead to.
+the triggers of its section 3 are ever met. That sentence belongs to the policy alone and
+refers to the ledger, not to points. The rule above stands for everything the ledger and
+the points program show or serve: their pages, API answers and files say what was recorded
+and nothing about what a figure may lead to.

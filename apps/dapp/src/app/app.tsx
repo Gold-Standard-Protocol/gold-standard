@@ -18,17 +18,17 @@ import { FOOTER, PRIMARY_NAV, primaryNav } from './content/site';
 import { apiUrl, buildInfo } from './lib/deployment';
 import { applyCanonical, applyDescription, ROUTE_DESCRIPTIONS, ROUTE_TITLES, routeDescription, routeTitle } from './lib/routes';
 import { appRoutes } from './appRoutes';
-import { LEDGER_ENABLED } from './ledger/ledgerFlag';
+import { POINTS_ENABLED } from './points/pointsFlag';
 import { createWalletConfig, walletChains } from './wallet/config';
 import { WalletUiProvider } from './wallet/WalletUi';
 
 // The route table (appRoutes.tsx) code-splits every page but the landing page.
 const ROUTES = appRoutes();
 
-// Top-level navigation (the wordmark covers Home). The ledger joins it only in a build with
+// Top-level navigation (the wordmark covers Home). The points page joins it only in a build with
 // VITE_LEDGER_ENABLED=true; the conditional is on the build time constant itself, so a build
 // without the flag carries neither the entry nor the code that adds it.
-const navLinks = (LEDGER_ENABLED ? primaryNav(true) : PRIMARY_NAV).filter((link) => link.to !== '/');
+const navLinks = (POINTS_ENABLED ? primaryNav(true) : PRIMARY_NAV).filter((link) => link.to !== '/');
 
 const ENV = import.meta.env as Record<string, string | undefined>;
 // The commit this bundle was built from, so a visitor can match the page against the
@@ -92,7 +92,7 @@ function MobileNav() {
     <nav
       aria-label="Primary"
       // Six equal columns would leave 48px for "Reserves" at 390px and clip it, so with the
-      // ledger page each column takes the width of its own label and shares what is left.
+      // points page each column takes the width of its own label and shares what is left.
       className={`container grid ${navLinks.length > 5 ? 'grid-cols-[repeat(6,auto)]' : 'grid-cols-5'} gap-1 border-t border-border py-1 lg:hidden`}
     >
       {navLinks.map(({ to, label, end }) => (
@@ -128,11 +128,11 @@ function Shell() {
     location.pathname === '/' || location.pathname.startsWith('/docs');
 
   useEffect(() => {
-    const title = LEDGER_ENABLED ? routeTitle(location.pathname, true) : ROUTE_TITLES[location.pathname];
+    const title = POINTS_ENABLED ? routeTitle(location.pathname, true) : ROUTE_TITLES[location.pathname];
     if (title) document.title = title;
     // Docs routes included: the link names the page itself, not the home page.
     applyCanonical(document, location.pathname);
-    applyDescription(document, LEDGER_ENABLED ? routeDescription(location.pathname, true) : ROUTE_DESCRIPTIONS[location.pathname]);
+    applyDescription(document, POINTS_ENABLED ? routeDescription(location.pathname, true) : ROUTE_DESCRIPTIONS[location.pathname]);
   }, [location.pathname]);
 
   return (
@@ -254,9 +254,10 @@ export function App() {
       // The API refuses a batch of more than 20 calls (MAX_BATCH_SIZE in
       // apps/api/src/rateLimiter.ts) with a 400 for every call in it. The dapp's tRPC calls
       // today are prices.prices under two fixed inputs (useGoldPrice, useGoldPrices),
-      // vaults.owners and, on the ledger page of a build that has it, ledgerRouter.status
-      // and ledgerRouter.account, and React Query dedupes equal keys, so a batch holds five
-      // calls at most. The installed
+      // vaults.owners and, on the points page of a build that has it,
+      // pointsRouter.leaderboard, pointsRouter.account and ledgerRouter.status, with
+      // pointsRouter.bindReferral on a click, and React Query dedupes equal keys, so a batch
+      // holds seven calls at most. The installed
       // @trpc/client (11.0.0-rc.566) has no maxItems on httpBatchLink; it arrives in 11.0.0,
       // and an upgrade should set maxItems: 20 here. Until then, a new query family or a
       // per-token input must keep the count of distinct keys in one render under 20.

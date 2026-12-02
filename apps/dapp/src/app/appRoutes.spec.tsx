@@ -19,17 +19,26 @@ describe('appRoutes', () => {
 		expect(await routePaths()).toEqual(TODAY);
 	}, 30_000);
 
-	it.each(['false', 'TRUE', '1', ''])('has no /ledger route for VITE_LEDGER_ENABLED=%j', async (value) => {
+	it.each(['false', 'TRUE', '1', ''])('has no /points route and no /ledger redirect for VITE_LEDGER_ENABLED=%j', async (value) => {
 		vi.stubEnv('VITE_LEDGER_ENABLED', value);
 		expect(await routePaths()).toEqual(TODAY);
 	});
 
-	it('adds /ledger, and nothing else, for VITE_LEDGER_ENABLED=true', async () => {
+	it('adds /points and the /ledger redirect, and nothing else, for VITE_LEDGER_ENABLED=true', async () => {
 		vi.stubEnv('VITE_LEDGER_ENABLED', 'true');
 		const paths = await routePaths();
+		expect(paths).toContain('/points');
 		expect(paths).toContain('/ledger');
-		expect(paths.filter((path) => path !== '/ledger')).toEqual(TODAY);
+		expect(paths.filter((path) => path !== '/points' && path !== '/ledger')).toEqual(TODAY);
 		// The catch-all redirect stays last.
 		expect(paths[paths.length - 1]).toBe('*');
+	});
+
+	it('sends /ledger, the page the points page took the place of, to /points', async () => {
+		vi.stubEnv('VITE_LEDGER_ENABLED', 'true');
+		vi.resetModules();
+		const { appRoutes } = await import('./appRoutes');
+		const old = appRoutes().find((route) => route.path === '/ledger');
+		expect(old?.element.props).toMatchObject({ to: '/points', replace: true });
 	});
 });
