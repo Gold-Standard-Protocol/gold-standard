@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { copyText } from './copyText';
 
 export type CopyState = 'idle' | 'copied' | 'failed';
 
@@ -6,9 +7,8 @@ export type CopyState = 'idle' | 'copied' | 'failed';
 export const COPIED_FOR_MS = 2_000;
 
 /**
- * Copies text to the clipboard and reports the outcome. A browser can refuse (no permission,
- * an insecure origin, an embedded page), so a failure is a state the caller shows, not an
- * exception.
+ * Copies text to the clipboard and reports the outcome. Both routes of copyText can be
+ * refused, so a failure is a state the caller shows, not an exception.
  */
 export function useCopyText(): { state: CopyState; copy: (text: string) => Promise<void> } {
 	const [state, setState] = useState<CopyState>('idle');
@@ -18,11 +18,10 @@ export function useCopyText(): { state: CopyState; copy: (text: string) => Promi
 
 	const copy = useCallback(async (text: string): Promise<void> => {
 		clearTimeout(timer.current);
-		try {
-			await navigator.clipboard.writeText(text);
+		if (await copyText(text)) {
 			setState('copied');
 			timer.current = setTimeout(() => setState('idle'), COPIED_FOR_MS);
-		} catch {
+		} else {
 			setState('failed');
 		}
 	}, []);
