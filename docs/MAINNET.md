@@ -783,6 +783,7 @@ Record the commit and the CID together in the release notes. The builds publishe
 | 2026-11-30 | `ea7030388e970baa2e5b35e30ee1ebf5eccbd3d9` | `ea7030388e` | `bafybeiepizl33hlf3wk26u4gbo4aosrkcrfgsrv27pdgwad74jbswggrgi` |
 | 2026-12-01 | `d881fe93ccc6d1574decff9a2b7bed328bb9c16b` | `d881fe93cc` | `bafybeihibstlomdsk3xxwcnp4m4zlklxe4vaib546xyvamzmp3fep2kohq` |
 | 2026-12-01 | `224baae527ba9b5a1d1f29e96bcd032df8c7c60f` | `224baae527` | `bafybeidvveakci6ngo2ezjl3bxztdhco37zfcebevk3ma7jvtyw6jxpmbu` |
+| 2026-12-02 | `307e4c9eaf30a57b7b7e69e83a7f68f509f85be1` | `307e4c9eaf` | `bafybeifzhfpozhlulqdoclchu4q7udiaerqy44qly5dmf3fptzvaiperri` |
 
 The ENS record names the latest once the owner wallet has set it; read the record to see which build the name serves. The build expects to sit at
 an origin root, which an ENS gateway or the mirror provides. It does not work under a path

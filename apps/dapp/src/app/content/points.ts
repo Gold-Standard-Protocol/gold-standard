@@ -4,8 +4,8 @@
  * ACCURACY RULE for this file (docs/TOKEN_POLICY.md section 2, revision of 1 December 2026).
  * Points are a record of participation and nothing else. No sentence here may say or suggest
  * that points carry value, can be exchanged for anything or lead to anything later. A token
- * is named in two places only, both to say that there is none: the notice, which the page
- * shows at all times, and the ledger's own clause on the record card. Every number shown
+ * is named in one place only, to say that there is none: the ledger's own clause on the record
+ * card, which the page shows at all times. Every number shown
  * beside this copy comes from the API; none is written here. House style as in site.ts: no
  * contractions and no dashes.
  */
@@ -18,13 +18,6 @@ export const POINTS_COPY = {
 	// Shown instead of `lead` while the API scores liquidity as a third source.
 	leadWithLiquidity:
 		'Points record how much liquidity you provide to the GSUSD pool on Uniswap, how much GSUSD you keep in the stability pool and how much you borrow, over time. They have no monetary value and are not redeemable.',
-	// Shown on the page at all times and never behind a control.
-	noticeTitle: 'What points are',
-	notice:
-		'Points are a record of participation. They have no monetary value and cannot be redeemed. No token exists and none is promised. Points cannot be transferred or sold and give no right or entitlement of any kind. The rates can change and the program can end at any time.',
-	// Once the program has ended there is no schedule left to change and no end left to come.
-	noticeEnded:
-		'Points are a record of participation. They have no monetary value and cannot be redeemed. No token exists and none is promised. Points cannot be transferred or sold and give no right or entitlement of any kind.',
 
 	states: {
 		unavailable: 'Points are being recalculated from on-chain activity. Check back shortly.',

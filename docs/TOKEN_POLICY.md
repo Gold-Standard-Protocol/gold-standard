@@ -34,7 +34,7 @@ From mainnet block one, the protocol operates a **Gold Standard Usage Ledger**: 
 
 **Revision, 1 December 2026 (documented decision).** The project runs a points program beside the ledger; the operator sheet is [`POINTS.md`](POINTS.md). The reason is a specific shortfall, which is the condition this policy set for revisiting incentives: at launch the liquidity side has little yield of its own. The StabilityPool earns only when liquidations happen, a small GSUSD pool on Uniswap earns few fees, and GSUSD needs depth in its market before it is useful to borrowers. Points score the ledger's three dimensions with published weights per dollar per day (liquidity in range 5, StabilityPool deposits 2, vault debt 1), a leaderboard and referrals. The words "no points marketing" are withdrawn. There are still no multiplier campaigns: every day counts the same. Everything else stands:
 
-- No token exists and no token is promised. Points have no monetary value, cannot be redeemed and confer no rights, and the page that shows them says so at all times.
+- No token exists and no token is promised. Points have no monetary value, cannot be redeemed and confer no rights. The page that shows them says at all times that they have no monetary value and are not redeemable, and carries the ledger's sentence that no token exists and none is promised.
 - There is still no implied conversion. No page, file or figure says what points may lead to. Sections 3 and 4 are unchanged: they refer to the ledger, not to points.
 - The ledger itself stays what it was: an unweighted, complete, published record, weighted by time alone. Every point is computed from the same on-chain events, so anyone can recompute a score.
 

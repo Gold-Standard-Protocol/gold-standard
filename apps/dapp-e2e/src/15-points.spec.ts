@@ -20,7 +20,6 @@ import { rpc } from './rpcProbe';
 const CHAIN_ID = 11155111;
 const PHONE = { width: 390, height: 844 };
 const SIGN = 'Sign to confirm referral';
-const NOTICE = 'Points are a record of participation. They have no monetary value and cannot be redeemed. No token exists and none is promised.';
 
 function redisClient(): Redis {
 	return new Redis({ host: process.env['REDIS_HOST'] ?? '127.0.0.1', port: 6379, lazyConnect: true, maxRetriesPerRequest: 1 });
@@ -81,16 +80,13 @@ test.describe.serial('points', () => {
 		await rpc('evm_revert', [snapshot]);
 	});
 
-	test('the navigation offers Points and the page states what points are, in plain text', async ({ page }) => {
+	test('the navigation offers Points and the page says what points are in its lead', async ({ page }) => {
 		await page.goto('/');
 		await page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Points' }).first().click();
 		await expect(page).toHaveURL(/\/points$/);
 		await expect(page).toHaveTitle('Points · Gold Standard');
 		await expect(page.getByRole('heading', { level: 1, name: 'Points' })).toBeVisible();
-		const notice = page.getByTestId('points-notice');
-		await expect(notice).toContainText(NOTICE);
-		// It is text on the page, not something to open.
-		await expect(notice.locator('button, details, [aria-expanded]')).toHaveCount(0);
+		await expect(page.getByText(/They have no monetary value and are not redeemable\.$/)).toBeVisible();
 		// The rates come from the API and are on the page.
 		await expect(page.getByTestId('schedule-liquidity-rate').or(page.getByTestId('schedule-rates'))).toBeVisible();
 	});

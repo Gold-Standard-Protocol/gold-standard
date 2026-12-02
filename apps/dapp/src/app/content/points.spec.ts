@@ -13,8 +13,8 @@ function everyString(node: unknown): string[] {
 }
 
 const STRINGS = everyString(POINTS_COPY);
-/** The three sentences that name a token, each to say that there is none. */
-const TOKEN_STATEMENTS: readonly string[] = [POINTS_COPY.notice, POINTS_COPY.noticeEnded, POINTS_COPY.record.clause];
+/** The one sentence that names a token, to say that there is none. */
+const TOKEN_STATEMENTS: readonly string[] = [POINTS_COPY.record.clause];
 const OTHER_STRINGS = STRINGS.filter((text) => !TOKEN_STATEMENTS.includes(text));
 
 const FORBIDDEN: readonly [string, RegExp][] = [
@@ -41,16 +41,12 @@ describe('points copy', () => {
 
 	it('names a token nowhere but in the statements that say there is none', () => {
 		expect(OTHER_STRINGS.filter((text) => /\btokens?\b/i.test(text))).toEqual([]);
-		for (const text of [POINTS_COPY.notice, POINTS_COPY.noticeEnded]) expect(text).toContain('No token exists and none is promised.');
 		expect(POINTS_COPY.record.clause).toBe('No token exists, no token is promised, the ledger confers no rights and may never confer any.');
 	});
 
 	it('says plainly that points are a record, have no monetary value and cannot be redeemed', () => {
 		expect(POINTS_COPY.lead).toContain('They have no monetary value and are not redeemable.');
 		expect(POINTS_COPY.leadWithLiquidity).toContain('They have no monetary value and are not redeemable.');
-		expect(POINTS_COPY.notice).toBe(
-			'Points are a record of participation. They have no monetary value and cannot be redeemed. No token exists and none is promised. Points cannot be transferred or sold and give no right or entitlement of any kind. The rates can change and the program can end at any time.'
-		);
 	});
 
 	it('says that every point is computed from the published record', () => {
@@ -136,11 +132,9 @@ describe('points copy', () => {
 			'When a referred wallet earned points, the wallet that referred it earned 10% of them on top. A referred wallet earned a 5% bonus on its own points. Both applied from the moment the referral was confirmed.'
 		);
 		// Nothing in the ended schedule says a wallet earns, can confirm or that the program can still end.
-		for (const text of [schedule.titleEnded, schedule.liquidityRuleEnded, schedule.perSecondEnded, schedule.referralTermsEnded('10', '5'), POINTS_COPY.noticeEnded]) {
+		for (const text of [schedule.titleEnded, schedule.liquidityRuleEnded, schedule.perSecondEnded, schedule.referralTermsEnded('10', '5')]) {
 			expect(text).not.toMatch(/\b(earns?|accrue|are counted|can confirm|can end|can change)\b/);
 		}
-		expect(POINTS_COPY.notice.startsWith(POINTS_COPY.noticeEnded)).toBe(true);
-		expect(POINTS_COPY.noticeEnded).toMatch(/of any kind\.$/);
 	});
 
 	it('states the end once, at the top, and not again in every card', () => {

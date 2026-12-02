@@ -76,12 +76,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('PointsPage', () => {
-	it('opens with the title, the lead and the notice, then the five cards in order', () => {
+	it('opens with the title and the lead, then the five cards in order', () => {
 		open('/points');
 		expect(screen.getByRole('heading', { level: 1, name: 'Points' })).toBeTruthy();
 		expect(screen.getByText(/They have no monetary value and are not redeemable\.$/)).toBeTruthy();
 		expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
-			'What points are',
 			'Your points',
 			'How points accrue',
 			'Leaderboard',
@@ -91,7 +90,7 @@ describe('PointsPage', () => {
 		expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
 	});
 
-	it('states what points are in plain text that is always on the page, behind no control', () => {
+	it('says in the lead, in every state, that points have no monetary value, and shows no separate notice', () => {
 		const states: [unknown, unknown][] = [
 			[answered<PointsLeaderboardResponse>(okLeaderboard()), answered<PointsAccountResponse>(okAccount())],
 			[loading(), loading()],
@@ -102,12 +101,8 @@ describe('PointsPage', () => {
 			state.leaderboard = leaderboard;
 			state.account = account;
 			open('/points');
-			const notice = screen.getByTestId('points-notice');
-			expect(notice.textContent).toContain(
-				'Points are a record of participation. They have no monetary value and cannot be redeemed. No token exists and none is promised.'
-			);
-			expect(notice.closest('details, [role="tooltip"], [role="dialog"], [hidden]')).toBeNull();
-			expect(notice.querySelector('button, [aria-expanded], details')).toBeNull();
+			expect(screen.getByText(/They have no monetary value and are not redeemable\.$/)).toBeTruthy();
+			expect(screen.queryByTestId('points-notice')).toBeNull();
 			cleanup();
 		}
 	});
@@ -138,10 +133,10 @@ describe('PointsPage', () => {
 	it('puts the referral card straight after the wallet card for a visitor who arrived with a link, and keeps it there', async () => {
 		open(`/points?ref=${REFERRER}`);
 		const order = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
-		expect(order()).toEqual(['What points are', 'Your points', 'Referral', 'How points accrue', 'Leaderboard', 'Check the record']);
+		expect(order()).toEqual(['Your points', 'Referral', 'How points accrue', 'Leaderboard', 'Check the record']);
 		fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
 		await waitFor(() => expect(screen.queryByRole('button', { name: SIGN })).toBeNull());
-		expect(order()).toEqual(['What points are', 'Your points', 'Referral', 'How points accrue', 'Leaderboard', 'Check the record']);
+		expect(order()).toEqual(['Your points', 'Referral', 'How points accrue', 'Leaderboard', 'Check the record']);
 	});
 
 	it('ends with the published record and its download', () => {
@@ -303,7 +298,6 @@ describe('PointsPage and the end of the program', () => {
 		expect(line.getAttribute('aria-live')).toBeNull();
 		expect(line.className).not.toMatch(/animate|destructive|warning|primary/);
 		expect(document.body.innerHTML).not.toMatch(/season/i);
-		expect(document.body.textContent).toContain('The rates can change and the program can end at any time.');
 		expect(screen.queryByRole('timer')).toBeNull();
 		// The rest of the page is the running page.
 		expect(screen.getByTestId('referral-link')).toBeTruthy();
@@ -320,10 +314,8 @@ describe('PointsPage and the end of the program', () => {
 		expect(line.textContent).toContain(UTC_END);
 		expect(screen.getByTestId('points-ended').textContent).toBe('These are the final points of this wallet.');
 		expect(screen.getByTestId('leaderboard-ended').textContent).toBe('These are the final standings.');
-		// The dated sentence stands once on the page, and the notice no longer says the program can end.
+		// The dated sentence stands once on the page.
 		expect(document.body.textContent?.match(/The program ended on/g)).toHaveLength(1);
-		expect(document.body.textContent).not.toContain('the program can end at any time');
-		expect(document.body.textContent).toContain('give no right or entitlement of any kind.');
 		// Nothing in the page source names the line by a word the copy rule keeps off the page.
 		expect(document.body.innerHTML).not.toMatch(/season/i);
 		expect(screen.getByText('The program has ended, so referral links are no longer accepted.')).toBeTruthy();

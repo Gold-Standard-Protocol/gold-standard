@@ -66,8 +66,7 @@ function seasonSentence(season: SeasonView): string {
 /**
  * The points page, in the order a liquidity provider reads it: the wallet's own points and
  * what it earns per day, the rates, the leaderboard, referrals, and last the published record
- * every point is computed from. The notice of what points are is part of the page itself and
- * is always shown.
+ * every point is computed from. The lead under the title says what points are.
  */
 export default function PointsPage() {
 	const address = useWalletAddress();
@@ -126,16 +125,6 @@ export default function PointsPage() {
 				<SectionHeader title={POINTS_COPY.title} lead={liquidity ? POINTS_COPY.leadWithLiquidity : POINTS_COPY.lead} as="h1" variant="stack" align="left" />
 			</div>
 
-			<section
-				aria-labelledby="points-notice-title"
-				className="mb-6 rounded-lg border border-border bg-muted/40 px-4 py-3"
-				data-testid="points-notice"
-			>
-				<h2 id="points-notice-title" className="label-mono text-xs text-muted-foreground">
-					{POINTS_COPY.noticeTitle}
-				</h2>
-				<p className="mt-1.5 text-pretty text-sm font-medium leading-relaxed text-foreground">{ended ? POINTS_COPY.noticeEnded : POINTS_COPY.notice}</p>
-			</section>
 
 			{season && (
 				<p className="mb-6 text-pretty text-sm leading-relaxed text-foreground" data-testid="points-program-end">
