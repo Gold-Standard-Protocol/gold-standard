@@ -2,6 +2,7 @@ import { Button, Input } from '@goldstandard/ui';
 import { withinDecimals } from '@goldstandard/utils';
 import { TokenPill } from '../TokenPill';
 import { AmountReason } from '../vault/AmountReason';
+import { DUST_FIGURE, isDust } from '../../lib/format';
 import { tokenFigure } from './liquidityWording';
 
 interface LiquidityAmountFieldProps {
@@ -43,8 +44,10 @@ export function LiquidityAmountField({
 	reason,
 }: LiquidityAmountFieldProps) {
 	const reasonId = `${id}-reason`;
-	const balanceLine = !connected ? undefined : balance !== undefined ? `Balance: ${tokenFigure(balance, decimals, symbol)}` : 'Balance unavailable';
-	const offersMax = !disabled && max !== undefined && max > 0n;
+	// A remainder too small to add is stated as such and gets no Max: Max would fill in 0.
+	const balanceFigure = balance !== undefined && isDust(balance, decimals) ? `${DUST_FIGURE} ${symbol}` : tokenFigure(balance, decimals, symbol);
+	const balanceLine = !connected ? undefined : balance !== undefined ? `Balance: ${balanceFigure}` : 'Balance unavailable';
+	const offersMax = !disabled && max !== undefined && max > 0n && !isDust(max, decimals);
 
 	// A digit past the token's decimals is refused at the keystroke: it would otherwise be rounded.
 	const handleChange = (next: string) => {

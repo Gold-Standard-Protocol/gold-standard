@@ -125,6 +125,22 @@ export function shortAddress(address: string | undefined): string {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
 }
 
+/** The decimals a Max button fills (toInputAmount), and so the smallest amount a form can act on. */
+export const INPUT_DECIMALS = 6;
+
+/**
+ * True for a balance that is not zero yet too small for any form to act on: less than one
+ * unit of the sixth decimal. A Max deposit leaves such a remainder behind (Max rounds down to
+ * six decimals, and a liquidity deposit is matched to the paired token's own decimals), so a
+ * field treats it as nothing to offer instead of offering a Max that fills in 0.
+ */
+export function isDust(value: bigint, decimals: number): boolean {
+  return value > 0n && decimals > INPUT_DECIMALS && value < 10n ** BigInt(decimals - INPUT_DECIMALS);
+}
+
+/** How a dust balance is written: the truth, without eighteen decimals. */
+export const DUST_FIGURE = 'under 0.000001';
+
 /**
  * A wei amount as a string a person could plausibly have typed, always rounding DOWN.
  *

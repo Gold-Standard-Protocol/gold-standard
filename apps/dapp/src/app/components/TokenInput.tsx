@@ -4,6 +4,7 @@ import { useTokenBalance } from '@goldstandard/hooks'
 import { CurrencyAmount, Token } from '@goldstandard/models'
 import { Button, Input } from '@goldstandard/ui'
 import { withinDecimals } from '@goldstandard/utils'
+import { DUST_FIGURE, isDust } from '../lib/format'
 import { AmountReason } from './vault/AmountReason'
 import { TokenPill } from './TokenPill';
 
@@ -40,8 +41,11 @@ export interface TokenInputProps {
  * could not be read says so and is never shown as 0.00: a
  * failed RPC or token read must not look like an empty wallet. Exported for tests.
  */
-/** A balance as the figure shown: six significant digits, and a read zero as 0.00. */
+const isDustBalance = (balance: CurrencyAmount<Token>): boolean => isDust(BigInt(balance.quotient.toString()), balance.currency.decimals)
+
+/** A balance as the figure shown: six significant digits, a read zero as 0.00, and a remainder too small to use as such. */
 function balanceFigure(balance: CurrencyAmount<Token>, symbol: string): string {
+	if (isDustBalance(balance)) return `${DUST_FIGURE} ${symbol}`
 	return `${balance.quotient.toString() !== '0' ? balance.toSignificant(6) : '0.00'} ${symbol}`
 }
 
@@ -83,14 +87,14 @@ export function TokenInput({
 			: walletBalanceLine(balance, { connected: isConnected, loading: isLoading }, symbol)
 		: undefined
 	// Max fills from one figure, so it is offered only when that figure is read and is not
-	// nothing. Offered, the figure is the button ("Max: 8.9 PAXG"), in the label row like the
+	// nothing, a remainder too small to fill in included. Offered, the figure is the button ("Max: 8.9 PAXG"), in the label row like the
 	// mint and withdraw fields; otherwise the line states the balance, or why there is none.
 	const maxFigure =
 		availableAmount !== undefined
 			? Number(availableAmount.replace(/,/g, '')) > 0
 				? `${availableAmount} ${symbol}`
 				: undefined
-			: balance && balance.quotient.toString() !== '0'
+			: balance && balance.quotient.toString() !== '0' && !isDustBalance(balance)
 				? balanceFigure(balance, symbol)
 				: undefined
 	const offersMax = Boolean(showMax && selectedToken && maxFigure)

@@ -70,6 +70,20 @@ describe('TokenInput balance line', () => {
 		expect(onMax).toHaveBeenCalledTimes(1);
 	});
 
+	it('states a remainder too small to use and offers no Max for it', () => {
+		// What a Max deposit leaves behind: 0.000000086419814669.
+		state.balance = { data: amount(86_419_814_669n), isLoading: false };
+		render(<TokenInput amount="" onChangeAmount={() => undefined} selectedToken={PAXG} showMax onMax={() => undefined} />);
+		expect(screen.getByText('Balance: under 0.000001 PAXG')).toBeTruthy();
+		expect(screen.queryByRole('button', { name: /^Max/ })).toBeNull();
+	});
+
+	it('still offers a Max of one unit of the sixth decimal', () => {
+		state.balance = { data: amount(10n ** 12n), isLoading: false };
+		render(<TokenInput amount="" onChangeAmount={() => undefined} selectedToken={PAXG} showMax onMax={() => undefined} />);
+		expect(screen.getByRole('button', { name: /^Max: / })).toBeTruthy();
+	});
+
 	it('shows the balance as plain text when no Max is asked for', () => {
 		state.balance = { data: amount(2n * 10n ** 18n), isLoading: false };
 		render(<TokenInput amount="" onChangeAmount={() => undefined} selectedToken={PAXG} />);

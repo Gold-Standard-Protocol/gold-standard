@@ -1,4 +1,4 @@
-import { formatEnteredAmount, formatTokenAmount, formatTokenAmountPrecise, formatRelativeTime, formatNumber, formatPercent , toInputAmount, joinWithOr } from './format';
+import { isDust, formatEnteredAmount, formatTokenAmount, formatTokenAmountPrecise, formatRelativeTime, formatNumber, formatPercent , toInputAmount, joinWithOr } from './format';
 
 describe('formatTokenAmount', () => {
   it('renders a whole-number figure when maximumFractionDigits is 0', () => {
@@ -36,6 +36,26 @@ describe('formatNumber / formatPercent', () => {
     expect(formatPercent(undefined)).toBe('n/a');
     expect(formatPercent(Infinity)).toBe('n/a');
   });
+});
+
+describe('isDust', () => {
+	it('is true only for a non-zero amount below one unit of the sixth decimal', () => {
+		expect(isDust(0n, 18)).toBe(false);
+		expect(isDust(86_419_814_669n, 18)).toBe(true);
+		expect(isDust(10n ** 12n - 1n, 18)).toBe(true);
+		expect(isDust(10n ** 12n, 18)).toBe(false);
+	});
+
+	it('is never true for a token with six decimals or fewer, whose every unit can be typed', () => {
+		expect(isDust(1n, 6)).toBe(false);
+		expect(isDust(1n, 2)).toBe(false);
+	});
+
+	it('covers exactly what a Max leaves behind', () => {
+		const balance = 1_234_567_891_234_567_891n;
+		const filled = BigInt(toInputAmount(balance, 18).replace('.', '').padEnd(19, '0'));
+		expect(isDust(balance - filled, 18)).toBe(true);
+	});
 });
 
 describe('toInputAmount', () => {

@@ -11,7 +11,7 @@ import {
 	type TickRange,
 } from '@goldstandard/hooks';
 import { checkAmount, describeAmountProblem } from '@goldstandard/utils';
-import { toInputAmount } from '../../lib/format';
+import { isDust, toInputAmount } from '../../lib/format';
 import { tokenFigure, WORDING } from './liquidityWording';
 
 /** Which of the two fields the user typed in; the other one is computed from it. */
@@ -73,7 +73,11 @@ export function draftLiquidity({ pool, wallet, connected, side, typed }: DraftIn
 	const { gsusdBalance, pairBalance } = wallet;
 	const balancesKnown = gsusdBalance !== undefined && pairBalance !== undefined;
 
-	const missing = balancesKnown ? [...(gsusdBalance === 0n ? ['GSUSD'] : []), ...(pairBalance === 0n ? [pool.pairSymbol] : [])] : [];
+	// A remainder too small to add counts as holding none: a deposit could not use it.
+	const none = (balance: bigint, decimals: number) => balance === 0n || isDust(balance, decimals);
+	const missing = balancesKnown
+		? [...(none(gsusdBalance, tokens.gsusdDecimals) ? ['GSUSD'] : []), ...(none(pairBalance, tokens.pairDecimals) ? [pool.pairSymbol] : [])]
+		: [];
 	const blocker = !connected
 		? undefined
 		: wallet.isError || !balancesKnown
