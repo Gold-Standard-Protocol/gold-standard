@@ -106,7 +106,7 @@ export const TICKER = {
   goldPerDollar: (dollars: string): string => `${dollars} of gold behind every dollar created`,
   liquidation: (percent: number): string => `Liquidation ${percent}%`,
   borrowRate: (rate: string): string => `Borrow at ${rate} a year`,
-  custody: 'Your keys, your gold',
+  custody: 'Only you can withdraw your gold',
   noFee: 'No protocol fee to deposit, withdraw or pay back',
 } as const;
 
@@ -117,21 +117,20 @@ export interface TrustSignal {
 
 export const TRUST_SIGNALS: TrustSignal[] = [
   {
-    title: 'More gold than dollars',
-    detail: 'Every GSUSD is created against at least $1.30 of gold. Never one for one.',
+    title: '130% minimum collateral',
+    detail: 'Every GSUSD is created against at least $1.30 of gold.',
   },
   {
-    title: 'Your keys, your gold',
-    detail:
-      'Your gold sits in smart contracts, never with us. Only you can withdraw it, unless your loan runs low and is liquidated.',
+    title: 'Non-custodial',
+    detail: 'Your gold sits in smart contracts, never with us.',
   },
   {
-    title: 'Nothing hidden',
-    detail: 'Every vault and every gold token is on-chain, for anyone, at any time.',
+    title: 'Public on-chain records',
+    detail: 'Every vault and the gold in it can be inspected on Ethereum at any time.',
   },
   {
-    title: 'No surprise changes',
-    detail: 'Every parameter change waits 48 hours in public. The only instant power is an emergency pause.',
+    title: '48 hour delay on changes',
+    detail: 'Every parameter change waits 48 hours in public.',
   },
 ];
 
@@ -157,24 +156,24 @@ export function steps(rate: string): Step[] {
     {
       number: '3',
       title: 'Pay back, get your gold back',
-      detail: 'Repay whenever you like. There is no fixed term and no protocol fee to withdraw.',
+      detail: 'There is no fixed term and no protocol fee to repay or withdraw.',
     },
   ];
 }
 
 export const HOW_IT_WORKS = {
-  title: 'Three steps. That’s it.',
+  title: 'How borrowing works',
   lead: 'Your gold stays yours the whole way through.',
 } as const;
 
 /** The live backing panel. Every figure beside this copy is read from the chain. */
 export const CHECK_IT = {
-  title: 'Don’t trust us. Check it yourself.',
-  lead: 'These numbers come straight from the chain, not from us.',
+  title: 'Live figures from the contracts',
+  lead: 'This page reads them from Ethereum each time it loads. The Reserves page lists every contract address.',
   goldLocked: 'Gold locked',
   dollarsCreated: 'Dollars created',
   goldPerDollar: 'Gold behind every dollar',
-  link: 'See every ounce',
+  link: 'Open the Reserves page',
 } as const;
 
 /**
@@ -185,7 +184,7 @@ export const CHECK_IT = {
  */
 export const POOL_BAND = {
   eyebrow: 'Early days',
-  title: 'Back the pool.',
+  title: 'The GSUSD pool on Uniswap',
   detail:
     'GSUSD trades against USDC on Uniswap. Add both to the pool and earn its trading fees. The deeper the pool, the closer everyone gets in and out to $1.',
   /** `highest` is true only when the API's liquidity rate is above its other two rates. */
@@ -204,7 +203,7 @@ export const POOL_BAND = {
 } as const;
 
 export const COLLATERAL = {
-  title: 'Only gold.',
+  title: 'Collateral accepted',
   lead: 'Gold Standard accepts tokenised gold and nothing else.',
   /** Added while PAXG is the one gold token the vault accepts. */
   paxgOnly: 'Today that is PAXG from Paxos.',
@@ -265,18 +264,6 @@ export const COLLATERAL_ASSETS: CollateralAsset[] = [
     priceApiId: 'tether-gold',
   },
 ];
-
-/**
- * The agent story on the landing page, in one sentence. It is a property of the contracts
- * and of the published files (docs/AGENTS.md, apps/dapp/public/agents.json); the guide for
- * agents carries the detail.
- */
-export const AGENTS = {
-  title: 'Built for software too.',
-  lead: 'Everything the site does, an app or an AI agent can do directly with the contracts.',
-  cta: { label: 'Read the guide for agents', to: '/docs/agents' },
-  manifest: { label: '/agents.json', href: '/agents.json' },
-} as const;
 
 export interface FaqItem {
   question: string;
@@ -342,7 +329,7 @@ export function landingFaq(rate: string): FaqItem[] {
     {
       question: 'What is Gold Standard?',
       answer:
-        'A way to borrow dollars against your gold without selling it. Lock tokenised gold, get GSUSD, pay back whenever you like.',
+        'A way to borrow dollars against your gold without selling it. You lock tokenised gold and receive GSUSD. The loan has no fixed term.',
     },
     {
       question: 'What is GSUSD?',
@@ -378,10 +365,6 @@ export function landingFaq(rate: string): FaqItem[] {
         'Two ways, both on the Earn page. Add GSUSD and USDC to the Uniswap pool and you earn its trading fees. Or deposit GSUSD in the stability pool, which takes on liquidated loans and receives their gold in return. That deposit is at risk and no return is promised.',
     },
     {
-      question: 'Can software or an AI agent use Gold Standard without the website?',
-      answer: answerTo('Can software or an AI agent use Gold Standard without the website?'),
-    },
-    {
       question: 'Which networks are supported?',
       answer: answerTo('Which networks are supported?'),
     },
@@ -389,8 +372,8 @@ export function landingFaq(rate: string): FaqItem[] {
 }
 
 export const FINAL_CTA = {
-  title: 'Don’t sell your gold.',
-  detail: (rate: string): string => `Borrow against it at ${rate} a year. Pay back whenever you like.`,
+  title: 'Borrow against your gold.',
+  detail: (rate: string): string => `${rate} a year, with no fixed term. Your gold stays in your own vault.`,
 } as const;
 
 /**

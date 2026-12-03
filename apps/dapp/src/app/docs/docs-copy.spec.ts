@@ -139,10 +139,10 @@ describe('docs copy matches the open launch profile', () => {
 
 const siteText = readFileSync(resolve(__dirname, '../content/site.ts'), 'utf8');
 /**
- * DESIGN.md records three landing headlines that keep a contraction (2026-12-01). They are
+ * DESIGN.md records one landing headline that keeps a contraction (2026-12-01). It is
  * taken out before the scan, word for word, so the rule still holds for every other line.
  */
-const HEADLINE_CONTRACTIONS = ['Don’t sell your gold.', 'Three steps. That’s it.', 'Don’t trust us. Check it yourself.'];
+const HEADLINE_CONTRACTIONS = ['Don’t sell your gold.'];
 const withoutRecordedHeadlines = (text: string): string =>
 	HEADLINE_CONTRACTIONS.reduce((rest, headline) => rest.split(headline).join(''), text);
 const prose = [...pages, { name: 'site.ts', text: withoutRecordedHeadlines(siteText) }];

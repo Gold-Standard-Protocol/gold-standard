@@ -4,7 +4,6 @@ import { ReservesTeaser } from './ReservesTeaser';
 import { HowItWorks } from './HowItWorks';
 import { PegMechanisms } from './PegMechanisms';
 import { CollateralStrip } from './CollateralStrip';
-import { ForAgents } from './ForAgents';
 import { Faq } from './Faq';
 import { FinalCta } from './FinalCta';
 import { PoolBand } from './PoolBand';
@@ -26,7 +25,6 @@ export default function LandingPage() {
       <PoolBand />
       <CollateralStrip />
       <PegMechanisms />
-      <ForAgents />
       <Faq />
       <FinalCta />
     </div>
