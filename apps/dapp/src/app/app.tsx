@@ -21,6 +21,7 @@ import { appRoutes } from './appRoutes';
 import { POINTS_ENABLED } from './points/pointsFlag';
 import { createWalletConfig, walletChains } from './wallet/config';
 import { WalletUiProvider } from './wallet/WalletUi';
+import { RestoreLateWallet } from './wallet/restoreWallet';
 
 // The route table (appRoutes.tsx) code-splits every page but the landing page.
 const ROUTES = appRoutes();
@@ -282,6 +283,7 @@ export function App() {
         {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}
         <WagmiProvider config={config}>
           {E2E_WALLET && <E2EAutoConnect />}
+          {!E2E_WALLET && <RestoreLateWallet />}
           <RefreshScope />
           <WalletUiProvider>
             <Shell />
