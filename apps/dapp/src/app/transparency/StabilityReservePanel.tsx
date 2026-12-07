@@ -247,16 +247,16 @@ export function StabilityReservePanel() {
           </p>
         )}
 
-        <div className="space-y-1.5 text-sm">
-          <div className="flex items-center justify-between gap-3">
+        <div className="space-y-2.5 text-sm">
+          <div className="flex items-baseline justify-between gap-4">
             <span className="label-mono text-xs text-muted-foreground">GSUSD received from swaps to date</span>
-            <span className="nums font-medium text-foreground">
+            <span className="nums shrink-0 whitespace-nowrap font-medium text-foreground">
               {display(received, isConfigured, (v) => `${formatTokenAmount(v, 18, 0)} GSUSD`)}
             </span>
           </div>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-baseline justify-between gap-4">
             <span className="label-mono text-xs text-muted-foreground">Spread paid into the insurance buffer</span>
-            <span className="nums font-medium text-foreground">
+            <span className="nums shrink-0 whitespace-nowrap font-medium text-foreground">
               {display(spreadPaid, isConfigured, (v) => `${formatTokenAmountPrecise(v, 18, 2)} GSUSD`)}
             </span>
           </div>

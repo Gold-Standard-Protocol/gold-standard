@@ -239,7 +239,7 @@ export function RevenuePanel() {
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 text-sm">
+        <div className="flex items-baseline justify-between gap-4 text-sm">
           <span className="label-mono text-xs text-muted-foreground">
             {isAutomaticFloor || !isConfigured
               ? `Reserve floor (${floorRate} of supply, contract-enforced)`
@@ -247,7 +247,7 @@ export function RevenuePanel() {
               ? 'Governed minimum (effective floor unavailable)'
               : 'Reserve floor'}
           </span>
-          <span className="nums font-medium text-foreground">
+          <span className="nums shrink-0 whitespace-nowrap font-medium text-foreground">
             {gsusd(reserveFloor, isConfigured)}
           </span>
         </div>
