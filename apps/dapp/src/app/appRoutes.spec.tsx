@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const TODAY = ['/', '/vault', '/vault/liquidate', '/pool', '/swap', '/redeem', '/transparency', '/docs', '/docs/:slug', '/terms', '*'];
+const TODAY = ['/', '/vault', '/vault/liquidate', '/pool', '/swap', '/redeem', '/transparency', '/docs', '/docs/:slug', '/about', '/terms', '*'];
 
 async function routePaths(): Promise<string[]> {
 	vi.resetModules();

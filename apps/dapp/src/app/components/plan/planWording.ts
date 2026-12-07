@@ -45,6 +45,7 @@ export function modeSentence(mode: PlanMode, count: number): string {
 /** Which error wording a failed call takes: the action its step is. */
 const STEP_ACTIONS: Partial<Record<PlanStep, TxErrorContext['action']>> = {
 	buy: 'dex-swap',
+	sell: 'dex-swap',
 	deposit: 'deposit',
 	mint: 'mint',
 };
@@ -52,6 +53,8 @@ const STEP_ACTIONS: Partial<Record<PlanStep, TxErrorContext['action']>> = {
 export interface FailureWording {
 	/** The token the purchase is paid in: what a balance or allowance shortfall would be about. */
 	paySymbol: string;
+	/** The token in play at a step that moves another one: GSUSD at the sale of a loan taken in USDC. */
+	stepSymbols?: Readonly<Partial<Record<PlanStep, string>>>;
 }
 
 /**
@@ -60,7 +63,7 @@ export interface FailureWording {
  */
 export function describeCallError(error: unknown, call: PlannedCall | undefined, wording: FailureWording): string | undefined {
 	if (!call) return describeTxError(error);
-	return describeTxError(error, { action: STEP_ACTIONS[call.step], tokenSymbol: wording.paySymbol });
+	return describeTxError(error, { action: STEP_ACTIONS[call.step], tokenSymbol: wording.stepSymbols?.[call.step] ?? wording.paySymbol });
 }
 
 /** Why a run stopped. A mined failure and a cancelled transaction carry no error to decode. */

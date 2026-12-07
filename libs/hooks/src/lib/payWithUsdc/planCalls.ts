@@ -1,5 +1,5 @@
 import { encodeFunctionData, erc20Abi, type Abi, type Address } from 'viem';
-import { goldVaultAbi, uniswapSwapRouter02Abi, type UsdcRoute } from '@goldstandard/constants';
+import { SALE_FEE_BIPS, goldVaultAbi, uniswapSwapRouter02Abi, type UsdcRoute } from '@goldstandard/constants';
 
 const BPS_DENOMINATOR = 10_000n;
 
@@ -39,8 +39,79 @@ export function purchasePremiumBps(cost: bigint, payDecimals: number, gsusdOut: 
 }
 
 /**
+ * The least a sale of GSUSD may bring in: the quoted proceeds less the tolerance, rounded
+ * DOWN so the floor is never a unit above what the tolerance allows. The same tolerance as a
+ * purchase, for the same reason. The router pays whatever the pool gives when the swap lands
+ * and refuses the sale when that is under this.
+ */
+export function minSaleOut(quotedOut: bigint, toleranceBps: bigint = PAY_TOLERANCE_BPS): bigint {
+	return (quotedOut * (BPS_DENOMINATOR - toleranceBps)) / BPS_DENOMINATOR;
+}
+
+/**
+ * The protocol's share of what a sale brings in, as the router computes it
+ * (amount * SALE_FEE_BIPS / 10000, rounded down); nothing on a route with no fee recipient.
+ */
+export function saleFee(proceeds: bigint, route: Pick<UsdcRoute, 'saleFeeRecipient'>): bigint {
+	return route.saleFeeRecipient ? (proceeds * SALE_FEE_BIPS) / BPS_DENOMINATOR : 0n;
+}
+
+/** What reaches the seller of what the pool pays: the proceeds less the protocol's share. */
+export function netOfSaleFee(proceeds: bigint, route: Pick<UsdcRoute, 'saleFeeRecipient'>): bigint {
+	return proceeds - saleFee(proceeds, route);
+}
+
+/** From this discount on (100 = 1.00%), the page says what the sale gives up against one dollar per GSUSD. */
+export const DISCOUNT_WARN_BPS = 100n;
+
+/**
+ * Above this discount (200 = 2.00%) no sale is offered at all. A pool that pays this much
+ * under a dollar for the amount is too thin for it, and the borrower does better keeping the
+ * GSUSD and selling it in parts.
+ */
+export const DISCOUNT_REFUSE_BPS = 200n;
+
+const to18 = (amount: bigint, decimals: number): bigint =>
+	decimals <= 18 ? amount * 10n ** BigInt(18 - decimals) : amount / 10n ** BigInt(decimals - 18);
+
+/**
+ * How much less than one unit of the paid token each GSUSD sold brings in, in basis points,
+ * rounded down; zero when it brings a dollar or more. The pool's fee is 5 of these.
+ */
+export function saleDiscountBps(proceeds: bigint, payDecimals: number, gsusdIn: bigint): bigint {
+	if (gsusdIn <= 0n) return 0n;
+	const proceeds18 = to18(proceeds, payDecimals);
+	return proceeds18 < gsusdIn ? ((gsusdIn - proceeds18) * BPS_DENOMINATOR) / gsusdIn : 0n;
+}
+
+/**
+ * What the sale gives up against one unit of the paid token per GSUSD, in GSUSD's 18
+ * decimals; zero when it brings a dollar or more.
+ */
+export function saleShortfall(proceeds: bigint, payDecimals: number, gsusdIn: bigint): bigint {
+	const proceeds18 = to18(proceeds, payDecimals);
+	return proceeds18 < gsusdIn ? gsusdIn - proceeds18 : 0n;
+}
+
+/**
+ * Where a quoted sale stands against the two lines. `fair`: offered as it is. `thin`: offered
+ * with a warning, from DISCOUNT_WARN_BPS. `refused`: not offered, above DISCOUNT_REFUSE_BPS.
+ *
+ * The lines are compared exactly and not through the rounded basis points: a discount of
+ * 2.004% is above 2.00% although it rounds down to 200.
+ */
+export type SaleStanding = 'fair' | 'thin' | 'refused';
+
+export function saleStanding(proceeds: bigint, payDecimals: number, gsusdIn: bigint): SaleStanding {
+	if (gsusdIn <= 0n) return 'fair';
+	const lost = saleShortfall(proceeds, payDecimals, gsusdIn) * BPS_DENOMINATOR;
+	if (lost > DISCOUNT_REFUSE_BPS * gsusdIn) return 'refused';
+	return lost >= DISCOUNT_WARN_BPS * gsusdIn ? 'thin' : 'fair';
+}
+
+/**
  * What one call of a plan does, for the step list and its wording. The runner takes any
- * name; a purchase of GSUSD is 'approve-pay' then 'buy'.
+ * name; a purchase of GSUSD is 'approve-pay' then 'buy', a sale 'approve-sell' then 'sell'.
  */
 export type PlanStep = string;
 
@@ -118,6 +189,75 @@ export function purchaseCalls({ route, account, buy, maxPay, payAllowance, deadl
 		{ step: 'approve-pay', address: route.payToken, abi: erc20Abi, functionName: 'approve', args: [route.router.address, maxPay] },
 		purchase,
 	];
+}
+
+export interface SaleInput {
+	route: UsdcRoute;
+	/** Receives the paid token: the connected account. */
+	account: Address;
+	/** GSUSD to sell, exactly. Zero sells nothing and adds no call. */
+	sell: bigint;
+	/**
+	 * The least of the paid token the pool must pay (minSaleOut of the pool's quote), before the
+	 * protocol's share is taken. The seller's own floor is netOfSaleFee of this.
+	 */
+	minOut: bigint;
+	/** The GSUSD the router may already move for this account. */
+	gsusdAllowance: bigint;
+	/** After this unix time the router refuses the sale. */
+	deadline: bigint;
+}
+
+/**
+ * The calls that sell an exact amount of GSUSD for the paid token: an approval of GSUSD when
+ * the router cannot yet move enough, then the sale itself.
+ *
+ * The sale is exactInputSingle, so the amount sold is the amount asked for, to the wei, and
+ * the price moving only changes what is received, down to `minOut`. The approval is for
+ * `sell` and not unlimited, the same rule the purchase follows.
+ *
+ * On a route with a fee recipient the pool pays the router, and the router's own
+ * sweepTokenWithFee hands SALE_FEE_BIPS of it to the recipient and the rest to the seller, in
+ * the same call: the paid token never rests anywhere between the pool and the two of them, and
+ * the call reverts whole if the pool paid less than `minOut`.
+ */
+export function saleCalls({ route, account, sell, minOut, gsusdAllowance, deadline }: SaleInput): PlannedCall[] {
+	if (sell <= 0n) return [];
+	const feeRecipient = route.saleFeeRecipient;
+	const swap = encodeFunctionData({
+		abi: uniswapSwapRouter02Abi,
+		functionName: 'exactInputSingle',
+		args: [
+			{
+				tokenIn: route.gsusd,
+				tokenOut: route.payToken,
+				fee: route.poolFee,
+				recipient: feeRecipient ? route.router.address : account,
+				amountIn: sell,
+				amountOutMinimum: minOut,
+				sqrtPriceLimitX96: 0n,
+			},
+		],
+	});
+	const steps = feeRecipient
+		? [
+				swap,
+				encodeFunctionData({
+					abi: uniswapSwapRouter02Abi,
+					functionName: 'sweepTokenWithFee',
+					args: [route.payToken, minOut, account, SALE_FEE_BIPS, feeRecipient],
+				}),
+			]
+		: [swap];
+	const sale: PlannedCall = {
+		step: 'sell',
+		address: route.router.address,
+		abi: uniswapSwapRouter02Abi,
+		functionName: 'multicall',
+		args: [deadline, steps],
+	};
+	if (gsusdAllowance >= sell) return [sale];
+	return [{ step: 'approve-sell', address: route.gsusd, abi: erc20Abi, functionName: 'approve', args: [route.router.address, sell] }, sale];
 }
 
 export interface DepositAndMintInput {

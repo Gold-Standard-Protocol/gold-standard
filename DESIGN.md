@@ -86,7 +86,10 @@ why ("Price feed unavailable, retrying"), never a dash.
   `#23201a` with paper text, so the ask to add liquidity reads as separate from the loan. It
   is the only dark surface and it is not a dark theme. On it, tracked labels use gold-300
   `#dad16a` and secondary text is paper at 80%.
-- Landing order (2026-12-01): hero, selling points, three steps, live backing, the pool band,
+- Landing order (2026-12-01, cost comparison added 2026-12-07): hero, selling points, three
+  steps, what the same loan costs elsewhere (a mainnet build only: a three column table of
+  rates read from Aave and Morpho beside the protocol's own, the protocol's figures in gold),
+  live backing, the pool band,
   the gold, how the peg holds (three lines and a link), questions, closing. The line for
   software and agents left the landing page on 2026-12-03; the docs and the footer link
   carry it. The offer, its price and its proof come before the first scroll ends.
@@ -96,3 +99,6 @@ why ("Price feed unavailable, retrying"), never a dash.
 - The empty-value glyph is "n/a", not a dash.
 - Section folio numerals ("01", "02") were removed on 2026-10-18; the step numbers inside
   "How borrowing works" stay because those are a sequence.
+- The About page (2026-12-07): a signed note set in the serif face behind a gold rule, with a role and
+  no name under it, then a plain list of where to check what it says. The note is the one place the
+  site speaks in the first person. It names where a return comes from and never promises one.

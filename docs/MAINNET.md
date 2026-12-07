@@ -749,8 +749,17 @@ which adds `VITE_GSUSD_MARKET_TOKEN` (mainnet USDC), `VITE_USDC_ROUTE_ROUTER` an
 - **It is separate from the market tab.** It needs only the GSUSD/USDC pool, which exists; the
   market tab stays off. The build refuses a router or a quoter set without the other two
   addresses.
-- **The dapp only buys GSUSD on this route.** No screen sells it, and the purchase touches no
-  vault and no reserve.
+- **The dapp buys GSUSD on this route, and sells it in one place.** The purchase touches no
+  vault and no reserve. The same four lines also switch on a "Receive USDC" choice on the
+  combined deposit and borrow form: the GSUSD that mint delivers is sold on the pool in the
+  same plan, with a floor 0.5% under the quote. The form warns from 1% under one USDC per
+  GSUSD and offers no sale above 2%. No screen sells GSUSD a wallet already held.
+- **The protocol's share of a sale.** With `VITE_USDC_ROUTE_FEE_RECIPIENT` set to an address,
+  every such sale sends 0.05% of what the pool pays to that address in the same call, through
+  the router's own `sweepTokenWithFee`, and the review dialog shows the amount; the figures the page
+  shows are after it. Unset, a sale takes nothing. A purchase of GSUSD never pays it. The
+  address receives USDC directly, so it must be one that can move USDC: the build checks only
+  that it is a well-formed address.
 - **Depth decides the price.** The purchase is for an exact amount of GSUSD with a ceiling
   0.5% above the quote, so it costs what the pool charges for that size. The page states the
   cost and the ceiling, and warns from 1% above one USDC per GSUSD. Liquidity placed in a

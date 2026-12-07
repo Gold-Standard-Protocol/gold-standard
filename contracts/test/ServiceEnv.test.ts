@@ -149,6 +149,13 @@ describe("Service environment blocks (scripts/print-service-env.ts)", function (
     expect(serviceEnv(snapshot, { usdcRoute: false }).dapp).to.equal(serviceEnv(snapshot).dapp);
   });
 
+  it("sends the protocol's share of a sale to the timelock when the snapshot records one, and takes nothing otherwise", function () {
+    expect(entries(serviceEnv(snapshot, { usdcRoute: true }).dapp)).to.not.have.property("VITE_USDC_ROUTE_FEE_RECIPIENT");
+    const withTimelock: ServiceEnvSnapshot = { ...snapshot, addresses: { ...snapshot.addresses, timelock: addr(12) } };
+    expect(entries(serviceEnv(withTimelock, { usdcRoute: true }).dapp).VITE_USDC_ROUTE_FEE_RECIPIENT).to.equal(addr(12));
+    expect(entries(serviceEnv(withTimelock).dapp)).to.not.have.property("VITE_USDC_ROUTE_FEE_RECIPIENT");
+  });
+
   it("prints no USDC route on Sepolia, which has no GSUSD/USDC pool", function () {
     const sepoliaSnapshot = { ...snapshot, chainId: 11155111 };
     expect(serviceEnv(sepoliaSnapshot, { usdcRoute: true }).dapp).to.equal(serviceEnv(sepoliaSnapshot).dapp);

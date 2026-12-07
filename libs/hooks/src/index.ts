@@ -19,6 +19,9 @@ export * from './lib/payWithUsdc'
 // The liquidity widget: tick and amount maths, the calls and the reads of the GSUSD pool
 export * from './lib/liquidity'
 
+// What the other lenders against tokenised gold charge, for the landing page's comparison
+export * from './lib/loanRates'
+
 // Protocol-wide stats (marketing + transparency)
 export * from './lib/protocol/useGoldPrices'
 export * from './lib/protocol/useProtocolStats'

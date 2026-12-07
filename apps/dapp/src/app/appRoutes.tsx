@@ -12,6 +12,7 @@ const SwapPage = lazy(() => import('./SwapPage'));
 const TransparencyPage = lazy(() => import('./transparency/TransparencyPage'));
 const DocsPage = lazy(() => import('./docs/DocsPage'));
 const TermsPage = lazy(() => import('./terms/TermsPage'));
+const AboutPage = lazy(() => import('./about/AboutPage'));
 // Only a build with VITE_LEDGER_ENABLED=true has the points page (the variable keeps the name
 // of the ledger page it took the place of). POINTS_ENABLED is a build time constant, so
 // without the flag this import is removed and no chunk is emitted (the build itself refuses
@@ -43,6 +44,7 @@ export function appRoutes(): readonly AppRoute[] {
 		{ path: '/transparency', element: <TransparencyPage /> },
 		{ path: '/docs', element: <Navigate to="/docs/introduction" replace /> },
 		{ path: '/docs/:slug', element: <DocsPage /> },
+		{ path: '/about', element: <AboutPage /> },
 		{ path: '/terms', element: <TermsPage /> },
 		{ path: '*', element: <Navigate to="/" replace /> },
 	];

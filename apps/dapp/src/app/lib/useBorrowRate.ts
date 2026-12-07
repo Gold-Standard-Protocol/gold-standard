@@ -9,6 +9,8 @@ const primaryGold = TOKEN_LIST.find((token) => token.gold && !!token.addresses[T
 export interface BorrowRate {
 	/** The rate read from the chain, as the copy writes it ("2%"); undefined until the read lands. */
 	live: string | undefined;
+	/** The same rate as a number of percent (2 for 2%); undefined until the read lands. */
+	livePercent: number | undefined;
 	/** The rate for a sentence: the live figure, or the launch figure until the chain has answered. */
 	text: string;
 	isLoading: boolean;
@@ -22,5 +24,5 @@ export function useBorrowRate(): BorrowRate {
 		primaryGold?.addresses[TARGET_CHAIN_ID] as Address | undefined
 	);
 	const live = annualPercent === undefined ? undefined : formatBorrowRate(annualPercent);
-	return { live, text: live ?? formatBorrowRate(LAUNCH_BORROW_RATE_PERCENT), isLoading, isError };
+	return { live, livePercent: annualPercent, text: live ?? formatBorrowRate(LAUNCH_BORROW_RATE_PERCENT), isLoading, isError };
 }

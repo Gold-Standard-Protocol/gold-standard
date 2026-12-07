@@ -318,6 +318,8 @@ async function main() {
 		VITE_USDC_ROUTE_ROUTER: snap.config.uniswap.router,
 		VITE_USDC_ROUTE_QUOTER: snap.config.uniswap.quoter,
 		VITE_USDC_ROUTE_POOL_FEE: String(snap.config.usdcMarket.poolFee),
+		// The protocol's share of a sale of borrowed GSUSD goes here (20-borrow-receive-usdc.spec.ts): an address nothing else pays.
+		VITE_USDC_ROUTE_FEE_RECIPIENT: '0x00000000000000000000000000000000000fee05',
 		// Adding liquidity on the Earn page (the liquidity spec): the same pool, through the position manager.
 		VITE_LP_POSITION_MANAGER: snap.config.uniswap.positionManager,
 		// The points page is built into the end-to-end dapp (15-points.spec.ts).

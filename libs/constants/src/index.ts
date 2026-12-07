@@ -18,6 +18,8 @@ export * from './lib/market';
 export * from './lib/usdcRoute';
 // The liquidity widget: the position manager, the price band and its tolerances
 export * from './lib/liquidity';
+// Other lenders against tokenised gold, read for the landing page's cost comparison
+export * from './lib/goldLoanMarkets';
 export * from './lib/tokenList';
 export * from './lib/tokens';
 // The canonical mainnet gold tokens, the RPC list parser and the build environment checks.

@@ -8,6 +8,7 @@ export const ROUTE_TITLES: Readonly<Record<string, string>> = {
 	'/pool': 'Earn · Gold Standard',
 	'/swap': 'Swap · Gold Standard',
 	'/transparency': 'Reserves · Gold Standard',
+	'/about': 'About · Gold Standard',
 	'/terms': 'Terms · Gold Standard',
 };
 
@@ -38,6 +39,7 @@ export const ROUTE_DESCRIPTIONS: Readonly<Record<string, string>> = {
 	'/pool': 'Two ways to put GSUSD to work: the stability pool, where a deposit is at risk and is not a savings balance, and liquidity in the GSUSD pool on Uniswap.',
 	'/swap': 'Swap GSUSD for protocol-owned gold through the Gold Stability Reserve, at the oracle price minus a spread of 0.5% to 5%.',
 	'/transparency': 'The gold behind GSUSD, read from the contracts: collateral, supply, the peg, the reserve and the risk parameters, verifiable on-chain block by block.',
+	'/about': 'Why Gold Standard was built, in the founder’s words, and where to check the contracts, the gold, the governance and the risks for yourself.',
 	'/terms': 'What Gold Standard states about its software, its risks, its license and the Usage Ledger, and the conditions on which the software is offered.',
 };
 

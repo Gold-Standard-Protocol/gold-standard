@@ -10,8 +10,10 @@ import { TARGET_CHAIN_ID } from './targetChain';
 const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
 // Paying with USDC: a borrower short of the GSUSD to close a vault can buy it from the
-// GSUSD/USDC Uniswap v3 pool on the repay tab, without leaving the site. The dapp only ever
-// BUYS GSUSD on this route; it has no screen that sells it.
+// GSUSD/USDC Uniswap v3 pool on the repay tab, without leaving the site. The dapp also SELLS
+// GSUSD on this route, in one place only: the combined deposit and borrow form, where a
+// borrower who chooses to receive USDC has the GSUSD that mint delivers sold in the same plan.
+// No screen sells GSUSD a wallet already held.
 //
 // Dapp env, per target chain:
 //   VITE_GSUSD_MARKET_TOKEN=0x...      the token GSUSD is paired with (market.ts; mainnet USDC)
@@ -26,6 +28,15 @@ const viteEnv = (import.meta as unknown as { env?: Record<string, string | undef
 export const USDC_ROUTE_ROUTER_VARIABLE = 'VITE_USDC_ROUTE_ROUTER';
 export const USDC_ROUTE_QUOTER_VARIABLE = 'VITE_USDC_ROUTE_QUOTER';
 export const USDC_ROUTE_POOL_FEE_VARIABLE = 'VITE_USDC_ROUTE_POOL_FEE';
+/**
+ * Where the protocol's share of a sale goes. Set, a sale of freshly borrowed GSUSD sends
+ * SALE_FEE_BIPS of what it brings to this address in the same call; unset, a sale takes
+ * nothing. A purchase of GSUSD never pays it.
+ */
+export const USDC_ROUTE_FEE_RECIPIENT_VARIABLE = 'VITE_USDC_ROUTE_FEE_RECIPIENT';
+
+/** The protocol's share of a sale of freshly borrowed GSUSD, in basis points (5 = 0.05%). */
+export const SALE_FEE_BIPS = 5n;
 
 /** The 0.05% tier: the GSUSD/USDC pool's own, and the usual one for a pair of dollar tokens. */
 export const DEFAULT_USDC_ROUTE_POOL_FEE = 500;
@@ -56,6 +67,8 @@ export interface UsdcRoute {
 	gsusd: Address;
 	/** Fee tier in hundredths of a bip (500 = 0.05%). */
 	poolFee: number;
+	/** Receives SALE_FEE_BIPS of every sale; undefined in a build whose sales take nothing. */
+	saleFeeRecipient?: Address;
 }
 
 export interface UsdcRouteAddresses {
@@ -64,6 +77,7 @@ export interface UsdcRouteAddresses {
 	payToken: string | undefined;
 	gsusd: string | undefined;
 	poolFee: number;
+	saleFeeRecipient?: string | undefined;
 }
 
 const isSet = (address: string | undefined): address is Address =>
@@ -75,7 +89,7 @@ const isSet = (address: string | undefined): address is Address =>
  * offers no way to pay with USDC, so a page never quotes a route it cannot send. Pure and
  * exported for tests.
  */
-export function resolveUsdcRoute({ router, quoter, payToken, gsusd, poolFee }: UsdcRouteAddresses): UsdcRoute | undefined {
+export function resolveUsdcRoute({ router, quoter, payToken, gsusd, poolFee, saleFeeRecipient }: UsdcRouteAddresses): UsdcRoute | undefined {
 	if (!isSet(router) || !isSet(quoter) || !isSet(payToken) || !isSet(gsusd)) return undefined;
 	if (payToken.toLowerCase() === gsusd.toLowerCase()) return undefined;
 	return {
@@ -84,6 +98,7 @@ export function resolveUsdcRoute({ router, quoter, payToken, gsusd, poolFee }: U
 		payToken,
 		gsusd,
 		poolFee,
+		...(isSet(saleFeeRecipient) ? { saleFeeRecipient } : {}),
 	};
 }
 
@@ -93,6 +108,7 @@ const USDC_ROUTE: UsdcRoute | undefined = resolveUsdcRoute({
 	payToken: contractAddressFromEnv(viteEnv, GSUSD_MARKET_TOKEN_VARIABLE),
 	gsusd: GUSD_ADDRESSES[TARGET_CHAIN_ID],
 	poolFee: parseUsdcRoutePoolFee(viteEnv[USDC_ROUTE_POOL_FEE_VARIABLE]),
+	saleFeeRecipient: contractAddressFromEnv(viteEnv, USDC_ROUTE_FEE_RECIPIENT_VARIABLE),
 });
 
 /** The route for a chain: the build's own on its target chain, nothing anywhere else. */

@@ -1,7 +1,7 @@
 import { BaseError, ContractFunctionExecutionError, ContractFunctionRevertedError } from 'viem';
 import { describeTxError } from '../../lib/txError';
 import { IDLE_PLAN, type PlanState, type PlannedCall } from '@goldstandard/hooks';
-import { describeFailure, modeSentence, premiumWarning, stepStatus, stoppedAfterSentence } from './planWording';
+import { describeCallError, describeFailure, modeSentence, premiumWarning, stepStatus, stoppedAfterSentence } from './planWording';
 
 const call = (step: PlannedCall['step']): PlannedCall => ({
 	step,
@@ -115,5 +115,15 @@ describe('describeFailure for a vault step', () => {
 		);
 		expect(text).toBe(describeTxError(refused('Below min collateralisation ratio'), { action: 'mint', tokenSymbol: 'PAXG' }));
 		expect(text).toContain('Mint less, or deposit more gold first.');
+	});
+});
+
+describe('describeCallError for the sale of a loan taken in USDC', () => {
+	it('reads a refused sale as a market swap of GSUSD, not as a move of the collateral', () => {
+		const refusal = new Error('ERC20: transfer amount exceeds balance');
+		const wording = { paySymbol: 'PAXG', stepSymbols: { sell: 'GSUSD' } };
+		expect(describeCallError(refusal, call('sell'), wording)).toBe(describeTxError(refusal, { action: 'dex-swap', tokenSymbol: 'GSUSD' }));
+		// A step with no symbol of its own keeps the plan's.
+		expect(describeCallError(refusal, call('deposit'), wording)).toBe(describeTxError(refusal, { action: 'deposit', tokenSymbol: 'PAXG' }));
 	});
 });

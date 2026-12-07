@@ -62,6 +62,8 @@ export interface ServiceEnvSnapshot {
     reserve: string;
     siloFactory: string;
     vaultRegistry?: string;
+    /** Receives the protocol's share of GSUSD sales when the snapshot records it; older fixtures leave it out. */
+    timelock?: string;
   };
   config: { paxgToken: string; xautToken: string };
 }
@@ -166,7 +168,21 @@ function usdcRouteBlock(snap: ServiceEnvSnapshot, usdcRoute: boolean): string {
       ["VITE_USDC_ROUTE_ROUTER", uniswap.router],
       ["VITE_USDC_ROUTE_QUOTER", uniswap.quoter],
       ["VITE_USDC_ROUTE_POOL_FEE", GSUSD_USDC_POOL_FEE],
-    ])
+    ]) +
+    saleFeeLines(snap)
+  );
+}
+
+/**
+ * The protocol's share of a sale of borrowed GSUSD (0.05% of what the pool pays) goes to the
+ * timelock, where only a scheduled operation can move it (scripts/print-timelock-withdrawal.ts).
+ * Leave the line out of a build and its sales take nothing.
+ */
+function saleFeeLines(snap: ServiceEnvSnapshot): string {
+  if (!snap.addresses.timelock) return comment("No timelock in the snapshot: VITE_USDC_ROUTE_FEE_RECIPIENT is left out and a sale of borrowed GSUSD takes nothing.");
+  return (
+    comment("A sale of borrowed GSUSD on the combined form sends 0.05% of what the pool pays to the timelock. Remove the next line and a sale takes nothing.") +
+    lines([["VITE_USDC_ROUTE_FEE_RECIPIENT", snap.addresses.timelock]])
   );
 }
 

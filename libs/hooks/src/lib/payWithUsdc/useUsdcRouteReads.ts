@@ -13,6 +13,8 @@ export interface UsdcRouteReads {
 	/** How much of the paid token the router may already move for the wallet. */
 	payAllowance: bigint | undefined;
 	gsusdBalance: bigint | undefined;
+	/** How much GSUSD the router may already move for the wallet: what a sale of GSUSD needs. */
+	gsusdAllowance: bigint | undefined;
 	isLoading: boolean;
 	/** True when a read failed: the figures above that are undefined could not be read. */
 	isError: boolean;
@@ -22,9 +24,9 @@ export interface UsdcRouteReads {
 const ROUTE_READS_INTERVAL_MS = 15_000;
 
 /**
- * Everything a purchase of GSUSD is sized from, in one multicall: the paid token's decimals
- * and symbol, the wallet's balance of it and of GSUSD, and the allowance that decides
- * whether the purchase needs its approval step.
+ * Everything a purchase or a sale of GSUSD is sized from, in one multicall: the paid token's
+ * decimals and symbol, the wallet's balance of it and of GSUSD, and the two allowances that
+ * decide whether the purchase or the sale needs its approval step.
  */
 export function useUsdcRouteReads(chainId: GoldVaultChainId | undefined, enabled = true): UsdcRouteReads {
 	const route = getUsdcRoute(chainId);
@@ -40,6 +42,7 @@ export function useUsdcRouteReads(chainId: GoldVaultChainId | undefined, enabled
 			{ ...pay, functionName: 'balanceOf', args: [address as Address] },
 			{ ...pay, functionName: 'allowance', args: [address as Address, route?.router.address as Address] },
 			{ ...gsusd, functionName: 'balanceOf', args: [address as Address] },
+			{ ...gsusd, functionName: 'allowance', args: [address as Address, route?.router.address as Address] },
 		],
 		query: { enabled: active, refetchInterval: ROUTE_READS_INTERVAL_MS },
 	});
@@ -58,6 +61,7 @@ export function useUsdcRouteReads(chainId: GoldVaultChainId | undefined, enabled
 		payBalance: read<bigint>(2),
 		payAllowance: read<bigint>(3),
 		gsusdBalance: read<bigint>(4),
+		gsusdAllowance: read<bigint>(5),
 		isLoading: active && isLoading,
 		isError: isError || (data?.some((entry) => entry.status === 'failure') ?? false),
 	};

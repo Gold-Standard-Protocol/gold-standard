@@ -32,7 +32,7 @@ const DOCS = [
 	'glossary',
 ];
 // /points is in this suite's build: tools/up.mjs builds the dapp with the points page on.
-const ROUTES = ['/', '/transparency', '/vault', '/vault/liquidate', '/pool', '/swap', '/points', '/terms', ...DOCS.map((slug) => `/docs/${slug}`)];
+const ROUTES = ['/', '/transparency', '/vault', '/vault/liquidate', '/pool', '/swap', '/points', '/about', '/terms', ...DOCS.map((slug) => `/docs/${slug}`)];
 const DOCS_WITH_TABLES = ['why-gold-standard', 'vaults', 'minting-redeeming', 'stability-fee', 'parameters', 'security', 'governance'];
 
 interface StructureReport {

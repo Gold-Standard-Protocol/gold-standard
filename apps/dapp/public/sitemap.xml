@@ -24,5 +24,6 @@
   <url><loc>https://goldstandard.finance/docs/agents</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://goldstandard.finance/docs/faq</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://goldstandard.finance/docs/glossary</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://goldstandard.finance/about</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://goldstandard.finance/terms</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
 </urlset>

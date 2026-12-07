@@ -166,6 +166,27 @@ export const HOW_IT_WORKS = {
   lead: 'Your gold stays yours the whole way through.',
 } as const;
 
+/**
+ * The cost comparison. Every rate beside this copy is read from the lender's own contracts
+ * when the page loads: nothing here names a figure for another lender. The note says what the
+ * comparison does not make equal, so the table is never read as like for like where it is not.
+ */
+export const LOAN_COST = {
+  title: 'What the same loan costs elsewhere',
+  /** The loan the table prices, in dollars. */
+  loan: 10_000,
+  lead: 'A year of interest on $10,000 borrowed against tokenised gold, at the rate each lender charges today.',
+  columns: { lender: 'Lender', rate: 'Rate a year', interest: 'Interest on $10,000' },
+  terms: (collateral: string, lends: string): string => `Lock ${collateral}, borrow ${lends}`,
+  loading: 'Loading',
+  failed: 'Read failed, retrying',
+  note: 'Aave and Morpho rates move with demand and are read from their contracts as this page loads. They lend USDC, USDT or PYUSD directly. Gold Standard lends GSUSD, which trades against USDC on Uniswap, and takes 0.05% once when you borrow. Its rate is set by governance and any change waits 48 hours in public.',
+  /** Added to the note in a build whose sale of the borrowed GSUSD pays the protocol a share. */
+  usdcFeeNote: 'A loan taken as USDC sells the GSUSD on Uniswap, and the protocol takes 0.05% of that sale.',
+  /** The button of a build that can hand the loan over as USDC, and of one that cannot. */
+  usdcCta: { label: 'Borrow and receive USDC', to: '/vault?receive=usdc' },
+} as const;
+
 /** The live backing panel. Every figure beside this copy is read from the chain. */
 export const CHECK_IT = {
   title: 'Live figures from the contracts',
@@ -457,6 +478,7 @@ export const FOOTER = {
     { label: 'Liquidate', to: '/vault/liquidate', internal: true },
     { label: 'Swap', to: '/swap', internal: true },
     { label: 'For agents', to: '/docs/agents', internal: true },
+    { label: 'About', to: '/about', internal: true },
     { label: 'Terms', to: '/terms', internal: true },
     {
       label: 'Contracts',

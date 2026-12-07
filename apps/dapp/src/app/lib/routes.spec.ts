@@ -36,7 +36,7 @@ describe('routeTitle', () => {
 			expect(routeTitle('/vault', enabled)).toBe('Borrow · Gold Standard');
 			expect(routeTitle('/docs/faq', enabled)).toBeUndefined();
 		}
-		expect(Object.keys(ROUTE_TITLES)).toEqual(['/', '/vault', '/vault/liquidate', '/pool', '/swap', '/transparency', '/terms']);
+		expect(Object.keys(ROUTE_TITLES)).toEqual(['/', '/vault', '/vault/liquidate', '/pool', '/swap', '/transparency', '/about', '/terms']);
 	});
 });
 
