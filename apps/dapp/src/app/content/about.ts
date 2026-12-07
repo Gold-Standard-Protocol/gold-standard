@@ -25,7 +25,7 @@ export const SECURITY_CONTACT = 'security@goldstandard.finance';
 
 export const ABOUT = {
 	title: 'Why I built Gold Standard',
-	lead: 'A note from the founder, and where to check everything it says.',
+	lead: 'A note from the dev, and where to check everything it says.',
 	note: (rate: string): string[] => [
 		'I hold tokenised gold, for the reason most holders do: it keeps its worth when currencies do not. But gold has always had one shortcoming. It sits still. It pays no interest, and for most of its history the only way to get dollars out of it was to sell it.',
 		'On Ethereum that no longer has to be true. Assets here can be lent, borrowed against and put to work in open markets at any hour. I wanted the same for my gold: to keep every ounce and still use its value. The lenders that accept tokenised gold treat it as one collateral among hundreds. None was built around it.',
@@ -33,7 +33,7 @@ export const ABOUT = {
 		'The loan is where it starts. Borrowed dollars can earn: GSUSD and USDC in the Uniswap pool earn its trading fees, and GSUSD in the stability pool takes on liquidated loans and receives their gold. Gold that used to sit in a wallet can now back a loan and earn in DeFi without being sold. Neither return is fixed or promised, and the Earn page says what each one risks.',
 		'I built it the way I would want it built as a depositor. The contracts hold the gold, not me. No parameter can change without waiting 48 hours in public. Every vault and every ounce is on Ethereum for anyone to inspect, and this site reads its figures from the contracts each time it loads.',
 	],
-	signature: 'Founder, Gold Standard',
+	signature: 'Dev, Gold Standard',
 	checksTitle: 'Where to check it',
 	checks: [
 		{

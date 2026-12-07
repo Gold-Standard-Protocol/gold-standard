@@ -11,7 +11,7 @@ function StepColumn({ step, index, count }: { step: Step; index: number; count: 
     <article
       className={cn(
         'relative pt-10 sm:pt-0',
-        index > 0 && 'border-t border-border sm:border-l sm:border-t-0 sm:pl-10',
+        index > 0 && 'border-border sm:border-l sm:pl-10',
         index < count - 1 && 'sm:pr-10'
       )}
     >
