@@ -470,8 +470,19 @@ export const X_ACCOUNT = {
   url: 'https://x.com/GoldStandardUSD',
 } as const;
 
+/** The project's one community group on Telegram. */
+export const TELEGRAM = {
+  label: 'Gold Standard on Telegram',
+  url: 'https://t.me/GoldStandardProtocol',
+} as const;
+
+/** The project's address for general enquiries; vulnerability reports go to the security address. */
+export const CONTACT_EMAIL = 'contact@goldstandard.finance';
+
 export const FOOTER = {
   blurb: BRAND.tagline,
+  tokenLabel: 'GSUSD token contract',
+  contactLabel: 'Contact',
   links: [
     { label: 'Docs', to: '/docs', internal: true },
     { label: 'Reserves', to: '/transparency', internal: true },
@@ -489,5 +500,6 @@ export const FOOTER = {
       internal: false,
     },
     { label: 'X', href: X_ACCOUNT.url, ariaLabel: 'Gold Standard on X', internal: false },
+    { label: 'Telegram', href: TELEGRAM.url, ariaLabel: TELEGRAM.label, internal: false },
   ],
 } as const;

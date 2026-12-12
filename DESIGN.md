@@ -102,3 +102,5 @@ why ("Price feed unavailable, retrying"), never a dash.
 - The About page (2026-12-07): a signed note set in the serif face behind a gold rule, with a role and
   no name under it, then a plain list of where to check what it says. The note is the one place the
   site speaks in the first person. It names where a return comes from and never promises one.
+- Under the footer links (2026-12-12) one quiet row gives the GSUSD token address in full and the
+  contact address, so neither has to be looked for. The About page repeats both.

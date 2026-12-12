@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TOKEN_LIST } from '@goldstandard/constants';
-import { FOOTER, X_ACCOUNT } from './app/content/site';
+import { FOOTER, TELEGRAM, X_ACCOUNT } from './app/content/site';
 import { DOC_ITEMS } from './app/docs/registry';
 import { canonicalUrl, ROUTE_DESCRIPTIONS, ROUTE_TITLES } from './app/lib/routes';
 
@@ -77,9 +77,19 @@ describe('sitemap and canonical link', () => {
 });
 
 describe('images in the public folder', () => {
-	it('ships only the token images the app shows', () => {
+	// Block explorers ask for the token mark as a 32 pixel SVG; the app itself never shows this copy.
+	const EXPLORER_MARK = 'gsusd-32.svg';
+
+	it('ships only the token images the app shows, and the 32 pixel mark for block explorers', () => {
 		const shown = TOKEN_LIST.map((token) => token.image.replace('/images/', ''));
-		expect(readdirSync(resolve(PUBLIC_DIR, 'images')).sort()).toEqual([...shown].sort());
+		expect(readdirSync(resolve(PUBLIC_DIR, 'images')).sort()).toEqual([...shown, EXPLORER_MARK].sort());
+	});
+
+	it('keeps the 32 pixel mark the same drawing as the token image, at 32 by 32', () => {
+		const full = readFileSync(resolve(PUBLIC_DIR, 'images', 'gsusd.svg'), 'utf8');
+		const small = readFileSync(resolve(PUBLIC_DIR, 'images', EXPLORER_MARK), 'utf8');
+		expect(small).toContain('width="32" height="32" viewBox="0 0 64 64"');
+		expect(small).toBe(full.replace('width="64" height="64"', 'width="32" height="32"'));
 	});
 });
 
@@ -104,7 +114,8 @@ describe('page metadata', () => {
 
 	it('names the same X account in the share card, the structured data and the footer', () => {
 		expect(indexHtml).toContain(`<meta name="twitter:site" content="${X_ACCOUNT.handle}" />`);
-		expect(indexHtml).toContain(`"sameAs": ["${X_ACCOUNT.url}"]`);
+		expect(indexHtml).toContain(`"sameAs": ["${X_ACCOUNT.url}", "${TELEGRAM.url}"]`);
+		expect(FOOTER.links.filter((link) => !link.internal).map((link) => link.href)).toContain(TELEGRAM.url);
 		expect(X_ACCOUNT.url).toBe(`https://x.com/${X_ACCOUNT.handle.slice(1)}`);
 		expect(FOOTER.links.filter((link) => !link.internal).map((link) => link.href)).toContain(X_ACCOUNT.url);
 	});

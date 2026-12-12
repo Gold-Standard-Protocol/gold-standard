@@ -258,7 +258,7 @@ The keeper discovers vault owners from the VaultRegistry (`VAULT_REGISTRY_ADDRES
 
 Reporting vulnerabilities: security@goldstandard.finance, as published in [`/.well-known/security.txt`](apps/dapp/public/.well-known/security.txt).
 
-The project's one account on X is [@GoldStandardUSD](https://x.com/GoldStandardUSD). The site links to it and it links to the site; treat any other account as unrelated.
+The project's one account on X is [@GoldStandardUSD](https://x.com/GoldStandardUSD). The site links to it and it links to the site; treat any other account as unrelated. The community group is on Telegram at [t.me/GoldStandardProtocol](https://t.me/GoldStandardProtocol), and general enquiries go to contact@goldstandard.finance.
 
 Current defensive posture:
 - Static analysis (Slither, fail on medium+) and Solhint, run before each release

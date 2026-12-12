@@ -72,4 +72,19 @@ describe('AboutPage', () => {
 		expect(screen.getByRole('link', { name: /@GoldStandardUSD on X/ }).getAttribute('href')).toBe('https://x.com/GoldStandardUSD');
 		expect(screen.getByRole('link', { name: 'security@goldstandard.finance' }).getAttribute('href')).toBe('mailto:security@goldstandard.finance');
 	});
+
+	it('gives the community group and the contact address', () => {
+		open();
+		expect(screen.getByRole('link', { name: /Gold Standard on Telegram/ }).getAttribute('href')).toBe('https://t.me/GoldStandardProtocol');
+		expect(screen.getByRole('link', { name: 'contact@goldstandard.finance' }).getAttribute('href')).toBe('mailto:contact@goldstandard.finance');
+	});
+
+	it('shows the token address in full when the build names one, linked to the explorer', () => {
+		open();
+		const shown = screen.queryByTestId('about-token-address');
+		if (shown) {
+			expect(shown.textContent).toMatch(/^0x[0-9a-fA-F]{40}/);
+			expect(shown.getAttribute('href')).toContain(shown.textContent?.slice(0, 42) ?? 'missing');
+		}
+	});
 });

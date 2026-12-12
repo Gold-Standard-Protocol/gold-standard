@@ -8,7 +8,7 @@
  * says that neither is promised.
  */
 
-import { X_ACCOUNT } from './site';
+import { CONTACT_EMAIL, TELEGRAM, X_ACCOUNT } from './site';
 
 export interface AboutLink {
 	label: string;
@@ -35,6 +35,7 @@ export const ABOUT = {
 	],
 	signature: 'Dev, Gold Standard',
 	checksTitle: 'Where to check it',
+	token: { title: 'The GSUSD token', detail: 'The Gold Standard Dollar is the ERC-20 at this address on Ethereum.' },
 	checks: [
 		{
 			title: 'The contracts',
@@ -60,6 +61,8 @@ export const ABOUT = {
 	contactTitle: 'Get in touch',
 	contact: {
 		x: { lead: 'Questions and updates:', label: `${X_ACCOUNT.handle} on X`, href: X_ACCOUNT.url },
+		telegram: { lead: 'Community chat:', label: TELEGRAM.label, href: TELEGRAM.url },
+		general: { lead: 'General enquiries:', label: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
 		security: { lead: 'To report a vulnerability:', label: SECURITY_CONTACT, href: `mailto:${SECURITY_CONTACT}` },
 	},
 	cta: { label: 'Borrow against your gold', to: '/vault' },

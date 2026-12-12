@@ -11,10 +11,10 @@ import { mainnet, sepolia } from 'viem/chains';
 import { WagmiProvider, type Config } from 'wagmi';
 import { createE2EWalletConfig, E2EAutoConnect, E2E_WALLET } from './e2eWallet';
 import { RefreshScope } from '@goldstandard/hooks';
-import { parseRpcUrls, TARGET_CHAIN_ID } from '@goldstandard/constants';
+import { GUSD_ADDRESSES, explorerAddressUrl, parseRpcUrls, TARGET_CHAIN_ID } from '@goldstandard/constants';
 import { ConnectButton } from './components/ConnectButton';
 import { Wordmark } from './components/Wordmark';
-import { FOOTER, PRIMARY_NAV, primaryNav } from './content/site';
+import { CONTACT_EMAIL, FOOTER, PRIMARY_NAV, primaryNav } from './content/site';
 import { apiUrl, buildInfo } from './lib/deployment';
 import { applyCanonical, applyDescription, ROUTE_DESCRIPTIONS, ROUTE_TITLES, routeDescription, routeTitle } from './lib/routes';
 import { appRoutes } from './appRoutes';
@@ -49,6 +49,33 @@ function BuildStamp() {
     </a>
   ) : (
     <span className="inline-flex min-h-11 items-center px-1.5 tabular-nums">{label}</span>
+  );
+}
+
+/** The token's address and the project's contact address, in full, under the footer links. */
+function FooterFacts() {
+  const token = GUSD_ADDRESSES[TARGET_CHAIN_ID];
+  const link = 'inline-flex min-h-11 items-center break-all transition-colors hover:text-foreground';
+  return (
+    <div
+      data-testid="footer-facts"
+      className="container flex flex-col items-center gap-x-8 border-t border-border py-2 text-xs text-muted-foreground xl:flex-row xl:justify-between"
+    >
+      {token && (
+        <p className="flex flex-col items-center gap-x-2 text-center sm:flex-row">
+          <span>{FOOTER.tokenLabel}</span>
+          <a className={`${link} nums`} href={explorerAddressUrl(TARGET_CHAIN_ID, token)} target="_blank" rel="noreferrer">
+            {token}
+          </a>
+        </p>
+      )}
+      <p className="flex items-center gap-x-2">
+        <span>{FOOTER.contactLabel}</span>
+        <a className={link} href={`mailto:${CONTACT_EMAIL}`}>
+          {CONTACT_EMAIL}
+        </a>
+      </p>
+    </div>
   );
 }
 
@@ -209,6 +236,7 @@ function Shell() {
             <BuildStamp />
           </nav>
         </div>
+        <FooterFacts />
       </footer>
     </div>
   );
