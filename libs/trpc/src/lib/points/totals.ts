@@ -31,6 +31,7 @@ export interface PointsBreakdown {
   borrowRaw: bigint;
   poolRaw: bigint;
   liquidityRaw: bigint;
+  waitingRaw: bigint;
   bonusRaw: bigint;
   referralRaw: bigint;
   totalRaw: bigint;
@@ -45,16 +46,17 @@ export const breakdown = (
   account: PointsRaw | undefined,
   income: RefIncome | undefined
 ): PointsBreakdown => {
-  const { borrowRaw, poolRaw, liquidityRaw, boundRaw } = account ?? ZERO_POINTS;
+  const { borrowRaw, poolRaw, liquidityRaw, waitingRaw, boundRaw } = account ?? ZERO_POINTS;
   const bonusRaw = (boundRaw * REFERRED_BONUS_BPS) / BPS_SCALE;
   const referralRaw = ((income?.raw ?? 0n) * REFERRER_SHARE_BPS) / BPS_SCALE;
   return {
     borrowRaw,
     poolRaw,
     liquidityRaw,
+    waitingRaw,
     bonusRaw,
     referralRaw,
-    totalRaw: borrowRaw + poolRaw + liquidityRaw + bonusRaw + referralRaw,
+    totalRaw: borrowRaw + poolRaw + liquidityRaw + waitingRaw + bonusRaw + referralRaw,
   };
 };
 
@@ -93,7 +95,7 @@ export interface Scores {
 
 /**
  * Every wallet's score as of the index time. Each account is settled to that time in memory
- * only; stored records stay as their last event left them. The ledger's own three figures
+ * only; stored records stay as their last event left them. The ledger's own figures
  * are not read here: a score is built from the points accumulators alone.
  */
 export const scoreAccounts = (input: Omit<SnapshotInput, 'asOfBlock'>): Scores => {

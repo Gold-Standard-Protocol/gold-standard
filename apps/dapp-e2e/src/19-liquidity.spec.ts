@@ -165,7 +165,7 @@ test.describe('liquidity on the Earn page', () => {
 		await page.goto('/pool#liquidity');
 		await expectWalletConnected(page);
 		await expect(page.getByRole('heading', { name: 'Liquidity on Uniswap' })).toBeVisible();
-		await expect(page.getByText('Every position opened here covers one price band: one GSUSD between $0.995 and $1.005.')).toBeVisible();
+		await expect(page.getByText('Both tokens go in around the price, in one band: one GSUSD between $0.995 and $1.005.')).toBeVisible();
 		await expect(page.getByText('$1.0000 USDC per GSUSD')).toBeVisible();
 
 		// One amount is typed; the other follows from the pool's price.
@@ -257,5 +257,97 @@ test.describe('liquidity on the Earn page', () => {
 		await expect(page.getByText('You have no liquidity in this pool.')).toBeVisible();
 		await expect(position).toHaveCount(0);
 		expect(await positionsHeld(m.manager)).toBeGreaterThan(0n);
+	});
+
+	test('adds USDC alone below the price, where it waits, and takes it back', async ({ page }) => {
+		await restorePar(env, m);
+		await ensureUsdc(m.usdc, parseUnits('600', 6));
+		await setAllowance(m.usdc, m.manager, 0n);
+		const gsusdBefore = await balanceOf(m.gsusd);
+		const usdcBefore = await balanceOf(m.usdc);
+
+		// The name in the menu is an address too, and keeps the fragment.
+		await page.goto('/earn#liquidity');
+		await expect(page).toHaveURL(/\/pool#liquidity$/);
+		await expectWalletConnected(page);
+		await page.getByRole('radio', { name: 'USDC only' }).click();
+		await expect(page.getByText(/^USDC alone goes in below the price now, from \$0\.99\d\d to \$0\.999\d,/)).toBeVisible();
+		await fill(page.getByLabel('USDC to add'), '250');
+		await page.getByRole('button', { name: 'Add liquidity', exact: true }).click();
+
+		const dialog = openDialog(page);
+		await expect(dialog.getByRole('listitem')).toHaveCount(2);
+		await dialog.getByRole('button', { name: 'Confirm liquidity' }).click();
+		await expect(dialog.getByRole('heading', { name: 'Confirmed' })).toBeVisible({ timeout: 90_000 });
+		await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+
+		// Not one unit of GSUSD went in, and the USDC did to within the rounding of the pool.
+		expect(await balanceOf(m.gsusd)).toBe(gsusdBefore);
+		const usdcIn = usdcBefore - (await balanceOf(m.usdc));
+		expect(usdcIn).toBeLessThanOrEqual(parseUnits('250', 6));
+		expect(usdcIn).toBeGreaterThanOrEqual(parseUnits('250', 6) - 1n);
+		const position = page.getByTestId('liquidity-position');
+		await expect(position).toHaveCount(1);
+		await expect(position).toContainText('Waiting');
+		await expect(position).toContainText('Counted for points while it waits below the price.');
+
+		await position.getByRole('button', { name: /^Remove liquidity/ }).click();
+		await dialog.getByRole('button', { name: 'Confirm removal' }).click();
+		await expect(dialog.getByRole('heading', { name: 'Confirmed' })).toBeVisible({ timeout: 90_000 });
+		await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+		await expect(position).toHaveCount(0);
+		expect(await balanceOf(m.usdc)).toBeGreaterThanOrEqual(usdcBefore - 2n);
+	});
+
+	test('buys GSUSD with USDC on the Swap page and sells some back', async ({ page }) => {
+		await restorePar(env, m);
+		await ensureUsdc(m.usdc, parseUnits('600', 6));
+		await setAllowance(m.usdc, m.router, 0n);
+		await setAllowance(m.gsusd, m.router, 0n);
+		const field = page.locator('#gsusd-market-amount');
+		const run = async (action: 'Buy GSUSD' | 'Sell GSUSD', noun: 'purchase' | 'sale') => {
+			await page.getByRole('button', { name: action, exact: true }).click();
+			const dialog = openDialog(page);
+			await expect(dialog.getByRole('heading', { name: `Review ${noun}` })).toBeVisible();
+			await expect(dialog.getByRole('listitem')).toHaveCount(2);
+			await dialog.getByRole('button', { name: `Confirm ${noun}` }).click();
+			await expect(dialog.getByRole('heading', { name: 'Confirmed' })).toBeVisible({ timeout: 90_000 });
+			await dialog.getByRole('button', { name: 'Close', exact: true }).first().click();
+			await expect(page.getByRole('dialog')).toHaveCount(0);
+			await expect(field).toHaveValue('');
+		};
+
+		await page.goto('/swap');
+		await expectWalletConnected(page);
+		await expect(page.getByRole('heading', { level: 1, name: 'Swap GSUSD' })).toBeVisible();
+		const gsusdBefore = await balanceOf(m.gsusd);
+		const usdcBefore = await balanceOf(m.usdc);
+		await fill(field, '50');
+		await expect(page.getByText(/^49\.\d\d GSUSD$/).first()).toBeVisible();
+		await run('Buy GSUSD', 'purchase');
+		expect(usdcBefore - (await balanceOf(m.usdc))).toBe(parseUnits('50', 6));
+		const bought = (await balanceOf(m.gsusd)) - gsusdBefore;
+		expect(bought).toBeGreaterThan(parseEther('49'));
+
+		const usdcMid = await balanceOf(m.usdc);
+		await page.getByRole('radio', { name: 'Sell GSUSD' }).click();
+		await fill(field, '20');
+		await run('Sell GSUSD', 'sale');
+		expect(gsusdBefore + bought - (await balanceOf(m.gsusd))).toBe(parseEther('20'));
+		expect((await balanceOf(m.usdc)) - usdcMid).toBeGreaterThan(parseUnits('19', 6));
+
+		// The local pool is thin: an order that would lose more than 2% is not offered.
+		await page.getByRole('radio', { name: 'Buy GSUSD' }).click();
+		await fill(field, '600');
+		await expect(page.getByRole('alert').filter({ hasText: 'The pool is too thin for 600.00 USDC' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Buy GSUSD', exact: true })).toBeDisabled();
+	});
+
+	test('an address with no page says so and leads back', async ({ page }) => {
+		await page.goto('/no-such-page');
+		await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+		await page.getByRole('navigation', { name: 'Pages' }).getByRole('link', { name: 'Borrow' }).click();
+		await expect(page).toHaveURL(/\/vault$/);
 	});
 });

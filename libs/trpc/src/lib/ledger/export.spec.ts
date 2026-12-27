@@ -87,9 +87,11 @@ describe('readLedger', () => {
       debtGsusdDays: unitDays(1_000n * ONE * 300n + 600n * ONE * 300n, 1n),
       poolGsusdDays: '0.000000',
       liquidityDollarDays: '0.000000',
+      waitingDollarDays: '0.000000',
       debtGsusd: '600.000000',
       poolGsusd: '0.000000',
       liquidityDollars: '0.000000',
+      waitingDollars: '0.000000',
     });
     expect(bob).toMatchObject({ debtGsusdDays: '0.000000', poolGsusdDays: unitDays(600n * ONE, 580n), poolGsusd: '600.000000' });
     expect(carol).toMatchObject({ debtGsusdDays: '0.000000', poolGsusdDays: '0.000000', liquidityDollarDays: unitDays(VALUE, 500n) });
@@ -104,7 +106,7 @@ describe('readLedger', () => {
     // Carol holds by far the largest figure and is still last: the order says nothing about size.
     expect(addresses).toEqual([ALICE, BOB, CAROL].map((address) => address.toLowerCase()));
     for (const row of ledger.rows) {
-      expect(Object.keys(row)).toEqual(['address', 'debtGsusdDays', 'poolGsusdDays', 'liquidityDollarDays', 'debtGsusd', 'poolGsusd', 'liquidityDollars']);
+      expect(Object.keys(row)).toEqual(['address', 'debtGsusdDays', 'poolGsusdDays', 'liquidityDollarDays', 'waitingDollarDays', 'debtGsusd', 'poolGsusd', 'liquidityDollars', 'waitingDollars']);
     }
     expect(JSON.stringify(ledger)).not.toMatch(/rank|total|score/i);
   });
@@ -140,14 +142,14 @@ describe('readLedger', () => {
     await indexTo(1_000n);
     const ledger = await readLedger({ config, store });
     const lines = ledgerToCsv(ledger).split('\n');
-    expect(lines[0]).toBe('address,debtGsusdDays,poolGsusdDays,liquidityDollarDays,debtGsusd,poolGsusd,liquidityDollars,asOfBlock,asOfTimestamp');
+    expect(lines[0]).toBe('address,debtGsusdDays,poolGsusdDays,liquidityDollarDays,waitingDollarDays,debtGsusd,poolGsusd,liquidityDollars,waitingDollars,asOfBlock,asOfTimestamp');
     expect(lines).toHaveLength(ledger.rows.length + 2);
     expect(lines[lines.length - 1]).toBe('');
     const first = ledger.rows[0];
     expect(lines[1]).toBe(
-      `${first.address},${first.debtGsusdDays},${first.poolGsusdDays},${first.liquidityDollarDays},${first.debtGsusd},${first.poolGsusd},${first.liquidityDollars},1000,${testBlockTime(1_000n)}`
+      `${first.address},${first.debtGsusdDays},${first.poolGsusdDays},${first.liquidityDollarDays},${first.waitingDollarDays},${first.debtGsusd},${first.poolGsusd},${first.liquidityDollars},${first.waitingDollars},1000,${testBlockTime(1_000n)}`
     );
-    for (const line of lines.slice(1, -1)) expect(line).toMatch(/^0x[0-9a-fA-F]{40}(,\d+\.\d{6}){6},\d+,\d+$/);
+    for (const line of lines.slice(1, -1)) expect(line).toMatch(/^0x[0-9a-fA-F]{40}(,\d+\.\d{6}){8},\d+,\d+$/);
   });
 
   it('gives the same export from a rebuild as from incremental runs', async () => {

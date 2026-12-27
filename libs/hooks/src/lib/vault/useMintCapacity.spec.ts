@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { computeMintCapacity, MAX_RATIO_RESERVE_PER_100K, useMintCapacity, type MintCapacityInputs } from './useMintCapacity';
+import { collateralForMint, computeMintCapacity, MAX_RATIO_RESERVE_PER_100K, useMintCapacity, type MintCapacityInputs } from './useMintCapacity';
 
 interface ReadParams {
 	contracts: readonly { functionName: string; args?: readonly unknown[] }[];
@@ -180,6 +180,32 @@ describe('computeMintCapacity', () => {
 			expect(pastRatio.available).toBe(0n);
 			expect(pastRatio.recommended).toBe(0n);
 		});
+	});
+});
+
+describe('collateralForMint', () => {
+	const input = { mint: 1_000n * GSUSD, minRatio: 1_300_000n, collateralPrice: 361_449_000_000n, collateralDecimals: 18 };
+	const recommendedFor = (collateralAmount: bigint, collateralDecimals: number) =>
+		computeMintCapacity(
+			base({ collateralAmount, collateralDecimals, collateralPrice: input.collateralPrice, currentDebt: 0n, principalDebt: 0n, minDebt: 1_000n * GSUSD })
+		).recommended;
+
+	it('names a deposit Max accepts for the smallest loan, and a hundredth less that it does not', () => {
+		const least = collateralForMint(input);
+		expect(least).toBe(370_000_000_000_000_000n);
+		if (least === undefined) throw new Error('expected an amount');
+		expect(recommendedFor(least, 18)).toBeGreaterThanOrEqual(1_000n * GSUSD);
+		expect(recommendedFor(least - 10n ** 16n, 18)).toBe(0n);
+	});
+
+	it('scales to a 6 decimal token', () => {
+		expect(collateralForMint({ ...input, collateralDecimals: 6 })).toBe(370_000n);
+		expect(recommendedFor(370_000n, 6)).toBeGreaterThanOrEqual(1_000n * GSUSD);
+	});
+
+	it('says nothing without a price or a ratio', () => {
+		expect(collateralForMint({ ...input, collateralPrice: 0n })).toBeUndefined();
+		expect(collateralForMint({ ...input, minRatio: 0n })).toBeUndefined();
 	});
 });
 

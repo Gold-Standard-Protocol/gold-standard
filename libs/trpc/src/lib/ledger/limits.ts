@@ -24,6 +24,13 @@ export const MAX_MAX_ADDRESSES = 2_000_000;
 export const MIN_TRACKED_POOL_DEPOSIT = 10n ** 18n;
 /** A liquidity position worth less than this at the peg is not tracked: 1 dollar, 18 decimals. */
 export const MIN_TRACKED_LIQUIDITY_VALUE = 10n ** 18n;
+/**
+ * The lowest price of GSUSD, in dollars, that a position of the dollar token alone may reach
+ * and still count as waiting: 0.994, which leaves room for the app's own band (0.995 rounded
+ * outward to the pool's tick spacing, 0.9944). Dollars parked lower would buy only after the
+ * price had already failed, so they are not counted.
+ */
+export const WAITING_LOWEST_PRICE = { numerator: 994n, denominator: 1000n } as const;
 /** Most liquidity positions tracked. Past it no position is added and the ledger is marked incomplete. */
 export const MAX_TRACKED_LIQUIDITY_POSITIONS = 20_000;
 /** Tracked liquidity positions compared with the position manager in one run, in rotation. */

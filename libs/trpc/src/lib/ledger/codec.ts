@@ -53,10 +53,14 @@ const accountSchema = z.strictObject({
   // Liquidity value in range and liquidity held over time: absent on a record that has neither.
   l: decimal.optional(),
   lr: decimal.optional(),
-  // The points accumulators (borrow, pool, liquidity, bound): absent on a record that has none.
+  // The same two for liquidity waiting below the price.
+  w: decimal.optional(),
+  wr: decimal.optional(),
+  // The points accumulators (borrow, pool, liquidity, waiting, bound): absent on a record that has none.
   pb: decimal.optional(),
   pp: decimal.optional(),
   pl: decimal.optional(),
+  pw: decimal.optional(),
   pr: decimal.optional(),
 });
 
@@ -95,9 +99,12 @@ export const encodeAccount = (account: LedgerAccount): string =>
     t: account.ts,
     ...(account.liquidity === 0n ? {} : { l: account.liquidity.toString() }),
     ...(account.liquidityRaw === 0n ? {} : { lr: account.liquidityRaw.toString() }),
+    ...(account.waiting === 0n ? {} : { w: account.waiting.toString() }),
+    ...(account.waitingRaw === 0n ? {} : { wr: account.waitingRaw.toString() }),
     ...(account.points.borrowRaw === 0n ? {} : { pb: account.points.borrowRaw.toString() }),
     ...(account.points.poolRaw === 0n ? {} : { pp: account.points.poolRaw.toString() }),
     ...(account.points.liquidityRaw === 0n ? {} : { pl: account.points.liquidityRaw.toString() }),
+    ...(account.points.waitingRaw === 0n ? {} : { pw: account.points.waitingRaw.toString() }),
     ...(account.points.boundRaw === 0n ? {} : { pr: account.points.boundRaw.toString() }),
   });
 
@@ -110,14 +117,17 @@ export const decodeAccount = decodeWith(
     snapScale: BigInt(stored.ss),
     snapEpoch: BigInt(stored.se),
     liquidity: BigInt(stored.l ?? '0'),
+    waiting: BigInt(stored.w ?? '0'),
     debtRaw: BigInt(stored.b),
     poolRaw: BigInt(stored.p),
     liquidityRaw: BigInt(stored.lr ?? '0'),
+    waitingRaw: BigInt(stored.wr ?? '0'),
     ts: stored.t,
     points: {
       borrowRaw: BigInt(stored.pb ?? '0'),
       poolRaw: BigInt(stored.pp ?? '0'),
       liquidityRaw: BigInt(stored.pl ?? '0'),
+      waitingRaw: BigInt(stored.pw ?? '0'),
       boundRaw: BigInt(stored.pr ?? '0'),
     },
   })

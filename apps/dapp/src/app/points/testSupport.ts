@@ -13,12 +13,13 @@ export const PROGRAM: PointsProgram = {
 	borrowPointsPerGsusdDay: '1',
 	poolPointsPerGsusdDay: '2',
 	liquidityPointsPerDollarDay: null,
+	waitingPointsPerDollarDay: null,
 	referrerShareBps: 1_000,
 	referredBonusBps: 500,
 };
 
-/** The program while the API scores liquidity as a third source. */
-export const LIQUIDITY_PROGRAM: PointsProgram = { ...PROGRAM, liquidityPointsPerDollarDay: '5' };
+/** The program while the API scores liquidity, in range and waiting below the price. */
+export const LIQUIDITY_PROGRAM: PointsProgram = { ...PROGRAM, liquidityPointsPerDollarDay: '5', waitingPointsPerDollarDay: '3' };
 
 export type OkAccount = Extract<PointsAccountResponse, { status: 'ok' }>;
 export type OkLeaderboard = Extract<PointsLeaderboardResponse, { status: 'ok' }>;
@@ -29,8 +30,8 @@ export const okAccount = (overrides: Partial<OkAccount> = {}): OkAccount => ({
 	final: false,
 	asOfBlock: '4321',
 	asOfTimestamp: START + 86_400,
-	points: { borrow: '3000.00', pool: '4500.25', liquidity: '0.00', referralBonus: '375.01', referralIncome: '12.50', total: '7887.76' },
-	balances: { debt: '1000000000000000000000', poolDeposit: '500000000000000000000', liquidity: '0' },
+	points: { borrow: '3000.00', pool: '4500.25', liquidity: '0.00', waiting: '0.00', referralBonus: '375.01', referralIncome: '12.50', total: '7887.76' },
+	balances: { debt: '1000000000000000000000', poolDeposit: '500000000000000000000', liquidity: '0', waiting: '0' },
 	referral: { referrer: null, boundAt: null, referredWallets: 2 },
 	...overrides,
 });

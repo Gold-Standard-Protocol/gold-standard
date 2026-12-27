@@ -30,6 +30,7 @@ describe('describeProgram', () => {
       borrowPointsPerGsusdDay: '1',
       poolPointsPerGsusdDay: '2',
       liquidityPointsPerDollarDay: null,
+      waitingPointsPerDollarDay: null,
       referrerShareBps: 1_000,
       referredBonusBps: 500,
     });
@@ -38,6 +39,8 @@ describe('describeProgram', () => {
   it('carries the liquidity rate only while the liquidity source is on', () => {
     expect(describeProgram(testConfig({ liquidity: TEST_LIQUIDITY })).liquidityPointsPerDollarDay).toBe('5');
     expect(describeProgram(testConfig()).liquidityPointsPerDollarDay).toBeNull();
+    // Waiting liquidity earns, and less than liquidity at the price.
+    expect(describeProgram(testConfig({ liquidity: TEST_LIQUIDITY })).waitingPointsPerDollarDay).toBe('3');
   });
 });
 
@@ -189,11 +192,12 @@ describe('points readers', () => {
           borrow: '11.16',
           pool: hundredths(poolRaw),
           liquidity: '0.00',
+          waiting: '0.00',
           referralBonus: '0.20',
           referralIncome: '0.00',
           total: hundredths(borrowRaw + poolRaw + (RAW_PER_POINT * 4n * 500n) / 10_000n),
         },
-        balances: { debt: (1_000n * ONE).toString(), poolDeposit: (200n * ONE).toString(), liquidity: '0' },
+        balances: { debt: (1_000n * ONE).toString(), poolDeposit: (200n * ONE).toString(), liquidity: '0', waiting: '0' },
         referral: { referrer: null, boundAt: null, referredWallets: 0 },
       });
     });
@@ -207,14 +211,14 @@ describe('points readers', () => {
       expect(await read()).toMatchObject({ status: 'ok', points: { borrow: '0.00', pool: '0.00', liquidity: '0.00', total: '0.00' } });
     });
 
-    it('shows four figures that add up to the total shown', async () => {
+    it('shows figures that add up to the total shown', async () => {
       install();
       // 0.006 points each from borrowing and the pool: 0.00 and 0.00 beside a total of 0.01 before.
       const sliver = (RAW_PER_POINT * 6n) / 1_000n;
       store.raw.accounts.set(wallet, encodeAccount({ ...newAccount(AS_OF), points: { ...ZERO_POINTS, borrowRaw: sliver, poolRaw: sliver } }));
       const answer = await read();
       if (answer.status !== 'ok') throw new Error('expected ok');
-      expect(answer.points).toEqual({ borrow: '0.01', pool: '0.00', liquidity: '0.00', referralBonus: '0.00', referralIncome: '0.00', total: '0.01' });
+      expect(answer.points).toEqual({ borrow: '0.01', pool: '0.00', liquidity: '0.00', waiting: '0.00', referralBonus: '0.00', referralIncome: '0.00', total: '0.01' });
     });
 
     it('credits the bonus only for time after the binding and names the referrer', async () => {
@@ -247,10 +251,20 @@ describe('points readers', () => {
         final: false,
         asOfBlock: '9000',
         asOfTimestamp: AS_OF,
-        points: { borrow: '0.00', pool: '0.00', liquidity: '0.00', referralBonus: '0.00', referralIncome: '5.00', total: '5.00' },
-        balances: { debt: '0', poolDeposit: '0', liquidity: '0' },
+        points: { borrow: '0.00', pool: '0.00', liquidity: '0.00', waiting: '0.00', referralBonus: '0.00', referralIncome: '5.00', total: '5.00' },
+        balances: { debt: '0', poolDeposit: '0', liquidity: '0', waiting: '0' },
         referral: { referrer: null, boundAt: null, referredWallets: 3 },
       });
+    });
+
+    it('settles waiting liquidity at three points a dollar a day, on a line apart from liquidity in range', async () => {
+      install();
+      const provider: LedgerAccount = { ...newAccount(AS_OF - 86_400), waiting: 2_000n * ONE };
+      store.raw.accounts.set(wallet, encodeAccount(provider));
+      const answer = await read();
+      if (answer.status !== 'ok') throw new Error('expected ok');
+      expect(answer.points).toMatchObject({ liquidity: '0.00', waiting: '6000.00', total: '6000.00' });
+      expect(answer.balances).toMatchObject({ liquidity: '0', waiting: (2_000n * ONE).toString() });
     });
 
     it('settles in-range liquidity at five points a dollar a day and shows it as its own line', async () => {
@@ -269,14 +283,15 @@ describe('points readers', () => {
         borrow: '0.00',
         pool: '0.00',
         liquidity: '18.57',
+        waiting: '0.00',
         referralBonus: '0.00',
         referralIncome: '0.00',
         total: '18.57',
       });
-      expect(answer.balances).toEqual({ debt: '0', poolDeposit: '0', liquidity: (2_000n * ONE).toString() });
+      expect(answer.balances).toEqual({ debt: '0', poolDeposit: '0', liquidity: (2_000n * ONE).toString(), waiting: '0' });
     });
 
-    it('shows five figures that add up to the total when liquidity is one of them', async () => {
+    it('shows every figure so that they add up to the total when liquidity is one of them', async () => {
       install();
       const sliver = (RAW_PER_POINT * 4n) / 1_000n;
       store.raw.accounts.set(
@@ -286,7 +301,7 @@ describe('points readers', () => {
       const answer = await read();
       if (answer.status !== 'ok') throw new Error('expected ok');
       // 0.004 each is 0.012 in all: one hundredth, given to the line that lost the most.
-      expect(answer.points).toEqual({ borrow: '0.00', pool: '0.00', liquidity: '0.01', referralBonus: '0.00', referralIncome: '0.00', total: '0.01' });
+      expect(answer.points).toEqual({ borrow: '0.00', pool: '0.00', liquidity: '0.01', waiting: '0.00', referralBonus: '0.00', referralIncome: '0.00', total: '0.01' });
     });
 
     it('credits the referral bonus on liquidity points earned after the binding', async () => {
@@ -297,7 +312,7 @@ describe('points readers', () => {
       const answer = await read();
       if (answer.status !== 'ok') throw new Error('expected ok');
       // 86,400 dollars earn 5 points a second: 500 in all, 250 of them after the binding, 5% of which is 12.50.
-      expect(answer.points).toMatchObject({ liquidity: '500.00', referralBonus: '12.50', total: '512.50' });
+      expect(answer.points).toMatchObject({ liquidity: '500.00', waiting: '0.00', referralBonus: '12.50', total: '512.50' });
     });
 
     it('accepts the address in any case and looks it up lowercase', async () => {

@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { settle } from './account';
 import type { LedgerAccount } from './account';
 import { LedgerIntegrityError } from './errors';
 import type { LedgerEvent } from './events';
-import { liquidityLimits } from './liquidity';
+import { isWaiting, liquidityLimits, waitingRule } from './liquidity';
 import type { LiquidityLimits } from './liquidity';
+import { WAITING_LOWEST_PRICE } from './limits';
 import { pegValue } from './liquidityMath';
 import { GENESIS_POOL } from './poolMirror';
 import { applyEvents } from './replay';
@@ -23,7 +26,13 @@ const timestampsFor = (events: readonly LedgerEvent[]): Map<bigint, number> =>
   new Map(events.map((event) => [event.block, blockTime(event.block)] as const));
 
 /** For readable figures a position is worth its liquidity: one unit of liquidity is one dollar wei. */
-const worthItsLiquidity: LiquidityLimits = { valueOf: (liquidity) => liquidity, minValue: ONE, maxPositions: 100 };
+const worthItsLiquidity: LiquidityLimits = {
+  valueOf: (liquidity) => liquidity,
+  minValue: ONE,
+  maxPositions: 100,
+  // GSUSD is token0, and dollars count as waiting down to tick -100.
+  waiting: { gsusdIsToken0: true, edge: -100 },
+};
 const limits: ReplayLimits = { start: START, maxAccounts: 100, minTrackedDeposit: ONE, liquidity: worthItsLiquidity };
 const genesis: ReplayState = { pool: GENESIS_POOL, accounts: new Map(), truncated: false };
 
@@ -268,7 +277,7 @@ describe('liquidity replay', () => {
   });
 
   it('values a position at the peg with the real arithmetic', () => {
-    const pair = { decimals0: 18, decimals1: 6 };
+    const pair = { decimals0: 18, decimals1: 6, gsusdIsToken0: true };
     const real: ReplayLimits = { ...limits, liquidity: liquidityLimits(pair) };
     const liquidity = 10n ** 21n;
     const range = [-276_330, -276_320] as const;
@@ -277,5 +286,94 @@ describe('liquidity replay', () => {
     expect(value > ONE).toBe(true);
     expect(state.accounts.get(ALICE)?.liquidity).toBe(value);
     expect(liquidityRawAt(state, ALICE, 12, real)).toBe(recorded(value, 1_000));
+  });
+});
+
+describe('liquidity waiting below the price', () => {
+  const BELOW = [-60, -10] as const;
+  const waitingRawAt = (state: ReplayState, owner: string, block: number, using = limits): bigint => {
+    const account = state.accounts.get(owner);
+    return account === undefined ? 0n : settle(account, blockTime(BigInt(block)), state.pool, using.start).waitingRaw;
+  };
+
+  it('records dollars below the price as waiting and not as liquidity in range', () => {
+    const { state } = replay([tick(0, 1), position(7, ALICE, 1_000n * ONE, 2, BELOW)]);
+    expect(state.accounts.get(ALICE)).toMatchObject({ liquidity: 0n, waiting: 1_000n * ONE });
+    expect(waitingRawAt(state, ALICE, 12)).toBe(recorded(1_000n * ONE, 1_000));
+    expect(liquidityRawAt(state, ALICE, 12)).toBe(0n);
+  });
+
+  it('moves the position from one figure to the other as the price comes down to it, and back', () => {
+    const { state } = replay([
+      tick(0, 1),
+      position(7, ALICE, 1_000n * ONE, 2, BELOW),
+      tick(-20, 12),
+      tick(-5, 22),
+    ]);
+    // 1,000 seconds waiting, 1,000 in range, then waiting again until block 32.
+    expect(liquidityRawAt(state, ALICE, 32)).toBe(recorded(1_000n * ONE, 1_000));
+    expect(waitingRawAt(state, ALICE, 32)).toBe(recorded(1_000n * ONE, 2_000));
+  });
+
+  it('counts nothing once the price has gone through the range: the position is all GSUSD then', () => {
+    const { state } = replay([tick(0, 1), position(7, ALICE, 1_000n * ONE, 2, BELOW), tick(-61, 12)]);
+    expect(state.accounts.get(ALICE)).toMatchObject({ liquidity: 0n, waiting: 0n });
+    expect(waitingRawAt(state, ALICE, 500)).toBe(recorded(1_000n * ONE, 1_000));
+  });
+
+  it('counts no GSUSD waiting above the price, and no dollars parked under the lowest price', () => {
+    const { state } = replay([
+      tick(0, 1),
+      position(1, ALICE, 1_000n * ONE, 2, [10, 60]),
+      position(2, BOB, 1_000n * ONE, 2, [-101, -10]),
+      position(3, CAROL, 1_000n * ONE, 2, [-100, -10]),
+    ]);
+    expect(state.accounts.get(ALICE)).toMatchObject({ liquidity: 0n, waiting: 0n });
+    expect(state.accounts.get(BOB)).toMatchObject({ liquidity: 0n, waiting: 0n });
+    expect(state.accounts.get(CAROL)).toMatchObject({ liquidity: 0n, waiting: 1_000n * ONE });
+  });
+
+  it('adds up every position of an owner in its own figure, and follows a transfer', () => {
+    const { state } = replay([
+      tick(0, 1),
+      position(1, ALICE, 100n * ONE, 2, BELOW),
+      position(2, ALICE, 40n * ONE, 2),
+      position(1, BOB, 100n * ONE, 12, BELOW),
+    ]);
+    expect(state.accounts.get(ALICE)).toMatchObject({ liquidity: 40n * ONE, waiting: 0n });
+    expect(state.accounts.get(BOB)).toMatchObject({ liquidity: 0n, waiting: 100n * ONE });
+    expect(waitingRawAt(state, ALICE, 40)).toBe(recorded(100n * ONE, 1_000));
+  });
+
+  it('mirrors when GSUSD is token1, where cheaper GSUSD is a higher tick', () => {
+    const mirrored: ReplayLimits = { ...limits, liquidity: { ...worthItsLiquidity, waiting: { gsusdIsToken0: false, edge: 100 } } };
+    const { state } = replay(
+      [tick(0, 1), position(1, ALICE, 5n * ONE, 2, [10, 60]), position(2, BOB, 5n * ONE, 2, [-60, -10]), position(3, CAROL, 5n * ONE, 2, [10, 101])],
+      genesis,
+      mirrored
+    );
+    expect(state.accounts.get(ALICE)?.waiting).toBe(5n * ONE);
+    expect(state.accounts.get(BOB)?.waiting).toBe(0n);
+    expect(state.accounts.get(CAROL)?.waiting).toBe(0n);
+  });
+
+  it('stops at the price the dapp tells its users about', () => {
+    // Read as text: the module itself reads the dapp's build variables, which this runner has not got.
+    const source = readFileSync(join(__dirname, '../../../../constants/src/lib/liquidity.ts'), 'utf8');
+    const [, numerator, denominator] = /LIQUIDITY_WAITING_LOWEST: PriceFraction = \{ numerator: (\d+)n, denominator: (\d+)n \}/.exec(source) ?? [];
+    expect(WAITING_LOWEST_PRICE).toEqual({ numerator: BigInt(numerator), denominator: BigInt(denominator) });
+  });
+
+  it('takes in the band of the app on mainnet, in either token order, and nothing lower', () => {
+    const first = waitingRule({ decimals0: 18, decimals1: 6, gsusdIsToken0: true });
+    expect(first).toEqual({ gsusdIsToken0: true, edge: -276_384 });
+    expect(isWaiting(-276_325, { tickLower: -276_380, tickUpper: -276_330 }, first)).toBe(true);
+    expect(isWaiting(-276_325, { tickLower: -276_390, tickUpper: -276_330 }, first)).toBe(false);
+    const second = waitingRule({ decimals0: 6, decimals1: 18, gsusdIsToken0: false });
+    expect(second).toEqual({ gsusdIsToken0: false, edge: 276_384 });
+    expect(isWaiting(276_324, { tickLower: 276_330, tickUpper: 276_380 }, second)).toBe(true);
+    expect(isWaiting(276_324, { tickLower: 276_330, tickUpper: 276_390 }, second)).toBe(false);
+    // Before the pool has a price nothing is on either side of it.
+    expect(isWaiting(null, { tickLower: -276_380, tickUpper: -276_330 }, first)).toBe(false);
   });
 });

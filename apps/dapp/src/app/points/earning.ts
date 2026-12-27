@@ -26,6 +26,13 @@ export function isHighestRate(rate: string, others: readonly string[]): boolean 
 	});
 }
 
+/**
+ * The rate of USDC waiting below the price, or undefined while the API does not score it: the
+ * liquidity dimension is off, or the API is one from before it was scored.
+ */
+export const waitingRateOf = (program: PointsProgram): string | undefined =>
+	typeof program.waitingPointsPerDollarDay === 'string' ? program.waitingPointsPerDollarDay : undefined;
+
 export interface EarningInput {
 	balances: Balances;
 	program: PointsProgram;
@@ -41,12 +48,14 @@ export interface EarningInput {
  */
 export function pointsPerDay({ balances, program, referred }: EarningInput): string | undefined {
 	if (!Number.isSafeInteger(program.referredBonusBps) || program.referredBonusBps < 0) return undefined;
-	const sources: readonly (readonly [string, string])[] = [
+	const sources: (readonly [string, string])[] = [
 		[balances.debt, program.borrowPointsPerGsusdDay],
 		[balances.poolDeposit, program.poolPointsPerGsusdDay],
 		// Liquidity is a source only while the API sends its rate.
 		...(program.liquidityPointsPerDollarDay === null ? [] : [[balances.liquidity, program.liquidityPointsPerDollarDay] as const]),
 	];
+	const waiting = waitingRateOf(program);
+	if (waiting !== undefined) sources.push([balances.waiting, waiting]);
 	let base = 0n;
 	for (const [balance, rate] of sources) {
 		const wei = parseWei(balance);

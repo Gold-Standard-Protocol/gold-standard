@@ -1,5 +1,5 @@
-import { useSimulateContract } from 'wagmi';
-import { getUsdcRoute, type GoldVaultChainId, type UsdcRoute } from '@goldstandard/constants';
+import { useReadContract } from 'wagmi';
+import { getUsdcRoute, uniswapQuoterV2ReadAbi, type GoldVaultChainId, type UsdcRoute } from '@goldstandard/constants';
 import { isQuoteRevert } from '../dex/useDexQuote';
 import { minSaleOut, netOfSaleFee, saleFee } from './planCalls';
 
@@ -48,15 +48,16 @@ export function readSellQuote(
 
 /**
  * What selling exactly `gsusdIn` GSUSD to the GSUSD/USDC pool pays, in the paid token
- * (QuoterV2.quoteExactInputSingle). The quoter is non-view on-chain, so the read is a
- * simulation whose result carries the proceeds.
+ * (QuoterV2.quoteExactInputSingle). It needs no wallet, so a visitor sees what a loan taken
+ * in that token would bring before connecting one.
  */
 export function useGsusdSellQuote(chainId: GoldVaultChainId | undefined, gsusdIn: bigint | undefined): GsusdSellQuote {
 	const route = getUsdcRoute(chainId);
 	const enabled = !!route && gsusdIn !== undefined && gsusdIn > 0n;
 
-	const { data, isLoading, isError, error } = useSimulateContract({
-		...route?.quoter,
+	const { data, isLoading, isError, error } = useReadContract({
+		address: route?.quoter.address,
+		abi: uniswapQuoterV2ReadAbi,
 		functionName: 'quoteExactInputSingle',
 		args:
 			enabled && route && gsusdIn !== undefined
@@ -68,7 +69,7 @@ export function useGsusdSellQuote(chainId: GoldVaultChainId | undefined, gsusdIn
 
 	const reverted = enabled && isError && isQuoteRevert(error);
 	return {
-		...readSellQuote(enabled ? data?.result?.[0] : undefined, route),
+		...readSellQuote(enabled ? data?.[0] : undefined, route),
 		isLoading: enabled && isLoading,
 		notEnoughLiquidity: reverted,
 		isError: enabled && isError && !reverted,

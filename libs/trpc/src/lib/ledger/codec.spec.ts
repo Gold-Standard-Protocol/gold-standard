@@ -13,9 +13,11 @@ const account: LedgerAccount = {
   snapScale: 2n,
   snapEpoch: 1n,
   liquidity: 0n,
+  waiting: 0n,
   debtRaw: HUGE * 3n,
   poolRaw: 0n,
   liquidityRaw: 0n,
+  waitingRaw: 0n,
   ts: 1_800_000_000,
   points: ZERO_POINTS,
 };

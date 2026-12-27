@@ -19,11 +19,11 @@ describe('points codec round trips', () => {
       ...newAccount(1_800_000_000),
       debt: 5n,
       debtRaw: 9n,
-      points: { borrowRaw: HUGE, poolRaw: HUGE + 1n, liquidityRaw: HUGE + 2n, boundRaw: HUGE + 3n },
+      points: { borrowRaw: HUGE, poolRaw: HUGE + 1n, liquidityRaw: HUGE + 2n, waitingRaw: HUGE + 4n, boundRaw: HUGE + 3n },
     };
     expect(decodeAccount(encodeAccount(scored))).toEqual(scored);
     expect(Object.keys(JSON.parse(encodeAccount(scored)) as object).sort()).toEqual(
-      ['b', 'd', 'p', 'pb', 'pl', 'pp', 'pr', 's', 'se', 'sp', 'ss', 't'].sort()
+      ['b', 'd', 'p', 'pb', 'pl', 'pp', 'pr', 'pw', 's', 'se', 'sp', 'ss', 't'].sort()
     );
     const plain = JSON.parse(encodeAccount(newAccount(5))) as object;
     expect(Object.keys(plain)).toEqual(['d', 's', 'sp', 'ss', 'se', 'b', 'p', 't']);
@@ -32,6 +32,7 @@ describe('points codec round trips', () => {
       borrowRaw: 0n,
       poolRaw: 0n,
       liquidityRaw: 0n,
+      waitingRaw: 0n,
       boundRaw: 0n,
     });
   });
@@ -41,9 +42,10 @@ describe('points codec round trips', () => {
       ...newAccount(7),
       poolRaw: 11n,
       liquidityRaw: 13n,
-      points: { borrowRaw: 0n, poolRaw: 17n, liquidityRaw: 19n, boundRaw: 0n },
+      waitingRaw: 23n,
+      points: { borrowRaw: 0n, poolRaw: 17n, liquidityRaw: 19n, waitingRaw: 29n, boundRaw: 0n },
     };
-    expect(JSON.parse(encodeAccount(record))).toMatchObject({ p: '11', lr: '13', pp: '17', pl: '19' });
+    expect(JSON.parse(encodeAccount(record))).toMatchObject({ p: '11', lr: '13', wr: '23', pp: '17', pl: '19', pw: '29' });
   });
 
   it('binding, stored lowercase', () => {

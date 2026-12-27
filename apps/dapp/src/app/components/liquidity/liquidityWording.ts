@@ -61,7 +61,7 @@ export const pairFigure = (figures: PairFigures, value: bigint = figures.pair): 
 export const bothFigures = (figures: PairFigures): string => `${gsusdFigure(figures.gsusd)} and ${pairFigure(figures)}`;
 
 export const WORDING = {
-	bandSentence: `Every position opened here covers one price band: one GSUSD between ${BAND_LOW} and ${BAND_HIGH}.`,
+	bandSentence: `Both tokens go in around the price, in one band: one GSUSD between ${BAND_LOW} and ${BAND_HIGH}.`,
 	risk: (pairSymbol: string) =>
 		`If the pool price leaves the band, a position ends up entirely in GSUSD or entirely in ${pairSymbol}, and it stops earning until the price returns.`,
 	gsusdLabel: 'GSUSD to add',
@@ -78,10 +78,24 @@ export const WORDING = {
 	outOfBand: (priceE6: bigint) =>
 		`The pool price is ${formatDollarPrice(priceE6)}, outside the band from ${BAND_LOW} to ${BAND_HIGH}. A position added now would hold one token only and earn nothing, so adding liquidity is off until the price returns.`,
 	balancesUnread: 'Your balances could not be read. Check your connection and try again.',
-	missingToken: (missing: readonly string[]) =>
-		`Adding liquidity takes both tokens. Your wallet holds no ${missing.join(' and no ')}.`,
+	missingToken: (missing: readonly string[], pairSymbol: string) =>
+		`This takes both tokens. Your wallet holds no ${missing.join(' and no ')}.${
+			missing.length === 1 && missing[0] === 'GSUSD' ? ` Choose ${pairSymbol} only to add without it.` : ''
+		}`,
 	otherShort: (needed: string, held: string) => `This needs ${needed} and your wallet holds ${held}.`,
 	tooSmall: 'This amount is too small to add.',
+	whatToAdd: 'What to add',
+	both: (pairSymbol: string) => `GSUSD and ${pairSymbol}`,
+	pairOnly: (pairSymbol: string) => `${pairSymbol} only`,
+	/** What USDC alone earns: points as it waits, where the build has the points page, and fees only once it trades. */
+	pairOnlyEarns: (points: boolean) =>
+		points ? 'It earns points while it waits, and trading fees once GSUSD trades inside that band.' : 'It earns nothing until GSUSD trades inside that band.',
+	pairOnlySentence: (pairSymbol: string, low: string, high: string) =>
+		`${pairSymbol} alone goes in below the price now, from ${low} to ${high}, and buys GSUSD from people who sell there.`,
+	pairOnlyRisk: (pairSymbol: string, low: string) => `If GSUSD falls below ${low}, all of your ${pairSymbol} has become GSUSD and it stops earning until the price returns.`,
+	pairOnlyClosed: (priceE6: bigint, pairSymbol: string) =>
+		`The pool price is ${formatDollarPrice(priceE6)}, at or under the bottom of the band this page adds liquidity in, so there is no room below it for ${pairSymbol} alone.`,
+	pairMissing: (pairSymbol: string) => `Your wallet holds no ${pairSymbol}.`,
 	connectFirst: 'Connect a wallet to see your positions in this pool.',
 	positionsReading: 'Reading your positions.',
 	positionsFailed: 'Your positions could not be read. Check your connection; they are read again every few seconds.',
@@ -90,6 +104,11 @@ export const WORDING = {
 	inRangeLabel: 'In range',
 	outOfRangeLabel: 'Out of range',
 	inRange: (points: boolean) => (points ? 'Earning fees and counted for points.' : 'Earning fees.'),
+	waitingLabel: 'Waiting',
+	waiting: (points: boolean) =>
+		points
+			? 'Counted for points while it waits below the price. It earns fees once GSUSD trades inside this range.'
+			: 'Waiting below the price. It earns fees once GSUSD trades inside this range.',
 	outOfRange: (points: boolean) =>
 		points
 			? 'Not earning fees and not counted for points until the pool price returns to this range.'
@@ -150,6 +169,25 @@ export function addSummary(deposit: PairFigures): PlanSummary {
 			[LIQUIDITY_STEPS.approveGsusd]: `Allow Uniswap to take ${gsusdFigure(deposit.gsusd)}`,
 			[LIQUIDITY_STEPS.approvePair]: `Allow Uniswap to take ${pairFigure(deposit)}`,
 			[LIQUIDITY_STEPS.add]: `Add ${bothFigures(deposit)} to the pool`,
+		},
+		done: 'The liquidity is in the pool and the position is in your wallet.',
+	};
+}
+
+/** The review of a deposit of the paired token alone. */
+export function addPairOnlySummary(deposit: PairFigures, low: string, high: string, points: boolean): PlanSummary {
+	const head = headline({ ...deposit, gsusd: 0n }, true);
+	return {
+		noun: 'liquidity',
+		verb: 'Adding',
+		doneVerb: 'Added',
+		amount: head.amount,
+		unit: head.unit,
+		lines: [{ label: 'Earns fees between', value: `${low} and ${high}` }],
+		note: `${WORDING.pairOnlyEarns(points)} If the price drops into the band before this confirms, the deposit is refused and nothing is added.`,
+		stepLabels: {
+			[LIQUIDITY_STEPS.approvePair]: `Allow Uniswap to take ${pairFigure(deposit)}`,
+			[LIQUIDITY_STEPS.add]: `Add ${pairFigure(deposit)} to the pool`,
 		},
 		done: 'The liquidity is in the pool and the position is in your wallet.',
 	};

@@ -6,7 +6,7 @@
  * referral rates are applied when a score is read, so changing them needs no recomputation.
  *
  * Points are computed beside the usage ledger, from the same balances over the same seconds.
- * The ledger's own three figures stay unweighted. Points are a record of participation
+ * The ledger's own figures stay unweighted. Points are a record of participation
  * only. They have no monetary value and cannot be redeemed.
  */
 
@@ -19,6 +19,13 @@ export const POOL_POINTS_PER_GSUSD_DAY = 2n;
  * dollars are the position's value at the peg, with 18 decimals (ledger/liquidityMath.ts).
  */
 export const LIQUIDITY_POINTS_PER_DOLLAR_DAY = 5n;
+
+/**
+ * Points per dollar per day of liquidity that waits below the price: a position of the
+ * dollar token alone, ready to buy GSUSD (ledger/liquidity.ts, isWaiting). It is below the
+ * rate of liquidity in range, which works both ways and at the price itself.
+ */
+export const WAITING_POINTS_PER_DOLLAR_DAY = 3n;
 
 /** The denominator of the two referral rates below: 10,000 basis points make the whole. */
 export const BPS_SCALE = 10_000n;

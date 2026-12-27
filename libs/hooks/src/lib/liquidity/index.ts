@@ -8,3 +8,4 @@ export * from './liquidityCalls';
 export * from './useLiquidityPool';
 export * from './useLiquidityPositions';
 export * from './usePositionFees';
+export * from './pairOnly';

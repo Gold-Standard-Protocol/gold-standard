@@ -59,7 +59,7 @@ describe('AddLiquidityForm', () => {
 
 	it('states the band, the risk and the pool price, and waits for an amount', () => {
 		render(<AddLiquidityForm reads={readsOf()} />);
-		expect(screen.getByText('Every position opened here covers one price band: one GSUSD between $0.995 and $1.005.')).toBeTruthy();
+		expect(screen.getByText('Both tokens go in around the price, in one band: one GSUSD between $0.995 and $1.005.')).toBeTruthy();
 		expect(
 			screen.getByText('If the pool price leaves the band, a position ends up entirely in GSUSD or entirely in USDC, and it stops earning until the price returns.')
 		).toBeTruthy();
@@ -102,9 +102,14 @@ describe('AddLiquidityForm', () => {
 
 	it('is off for a wallet that lacks one of the two tokens', () => {
 		render(<AddLiquidityForm reads={readsOf({ wallet: { ...WALLET, pairBalance: 0n } })} />);
-		expect(screen.getByRole('status').textContent).toBe('Adding liquidity takes both tokens. Your wallet holds no USDC.');
+		expect(screen.getByRole('status').textContent).toBe('This takes both tokens. Your wallet holds no USDC.');
 		type(gsusdField(), '10');
 		expect(action().disabled).toBe(true);
+	});
+
+	it('points a wallet with USDC and no GSUSD at the way in without it', () => {
+		render(<AddLiquidityForm reads={readsOf({ wallet: { ...WALLET, gsusdBalance: 0n } })} />);
+		expect(screen.getByRole('status').textContent).toBe('This takes both tokens. Your wallet holds no GSUSD. Choose USDC only to add without it.');
 	});
 
 	it('computes the other token as one is typed, in either field', () => {

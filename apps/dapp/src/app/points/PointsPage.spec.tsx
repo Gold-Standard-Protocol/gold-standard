@@ -110,7 +110,7 @@ describe('PointsPage', () => {
 	it('leads with what the wallet earns per day, from its balances and the rates the API sent', () => {
 		state.leaderboard = answered<PointsLeaderboardResponse>(okLeaderboard({ program: LIQUIDITY_PROGRAM }));
 		state.account = answered<PointsAccountResponse>(
-			okAccount({ balances: { debt: '1000000000000000000000', poolDeposit: '500000000000000000000', liquidity: '2000000000000000000000' } })
+			okAccount({ balances: { debt: '1000000000000000000000', poolDeposit: '500000000000000000000', liquidity: '2000000000000000000000', waiting: '0' } })
 		);
 		open('/points');
 		// 1000 x 1 + 500 x 2 + 2000 x 5.

@@ -30,7 +30,7 @@ export const EARN_COPY = {
 	 */
 	liquidityWidget: {
 		title: 'Liquidity on Uniswap',
-		lead: 'GSUSD trades against USDC in a Uniswap v3 pool. Add both tokens here and you earn the pool’s trading fees on the trades your position fills.',
+		lead: 'GSUSD trades against USDC in a Uniswap v3 pool. Add both tokens here, or USDC alone, and you earn the pool’s trading fees on the trades your position fills.',
 		formTitle: 'Add liquidity',
 		positionsTitle: 'Your positions',
 		poolLink: 'Open the pool on Uniswap',

@@ -10,10 +10,10 @@ import { TARGET_CHAIN_ID } from './targetChain';
 const viteEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {};
 
 // Paying with USDC: a borrower short of the GSUSD to close a vault can buy it from the
-// GSUSD/USDC Uniswap v3 pool on the repay tab, without leaving the site. The dapp also SELLS
-// GSUSD on this route, in one place only: the combined deposit and borrow form, where a
+// GSUSD/USDC Uniswap v3 pool on the repay tab, without leaving the site. The swap page buys
+// and sells GSUSD on it for any wallet. The dapp also sells
+// GSUSD on this route in the combined deposit and borrow form, where a
 // borrower who chooses to receive USDC has the GSUSD that mint delivers sold in the same plan.
-// No screen sells GSUSD a wallet already held.
 //
 // Dapp env, per target chain:
 //   VITE_GSUSD_MARKET_TOKEN=0x...      the token GSUSD is paired with (market.ts; mainnet USDC)
@@ -29,13 +29,14 @@ export const USDC_ROUTE_ROUTER_VARIABLE = 'VITE_USDC_ROUTE_ROUTER';
 export const USDC_ROUTE_QUOTER_VARIABLE = 'VITE_USDC_ROUTE_QUOTER';
 export const USDC_ROUTE_POOL_FEE_VARIABLE = 'VITE_USDC_ROUTE_POOL_FEE';
 /**
- * Where the protocol's share of a sale goes. Set, a sale of freshly borrowed GSUSD sends
- * SALE_FEE_BIPS of what it brings to this address in the same call; unset, a sale takes
- * nothing. A purchase of GSUSD never pays it.
+ * Where the protocol's share goes. Set, a sale of freshly borrowed GSUSD and every swap made
+ * on the swap page send SALE_FEE_BIPS in the paid token to this address in the same call;
+ * unset, none of them takes anything. The purchase that tops a wallet up to close its vault
+ * never pays it.
  */
 export const USDC_ROUTE_FEE_RECIPIENT_VARIABLE = 'VITE_USDC_ROUTE_FEE_RECIPIENT';
 
-/** The protocol's share of a sale of freshly borrowed GSUSD, in basis points (5 = 0.05%). */
+/** The protocol's share of a loan's sale and of a swap on the swap page, in basis points (5 = 0.05%). */
 export const SALE_FEE_BIPS = 5n;
 
 /** The 0.05% tier: the GSUSD/USDC pool's own, and the usual one for a pair of dollar tokens. */
@@ -67,7 +68,7 @@ export interface UsdcRoute {
 	gsusd: Address;
 	/** Fee tier in hundredths of a bip (500 = 0.05%). */
 	poolFee: number;
-	/** Receives SALE_FEE_BIPS of every sale; undefined in a build whose sales take nothing. */
+	/** Receives SALE_FEE_BIPS of every loan's sale and every swap on the swap page; undefined in a build that takes nothing. */
 	saleFeeRecipient?: Address;
 }
 

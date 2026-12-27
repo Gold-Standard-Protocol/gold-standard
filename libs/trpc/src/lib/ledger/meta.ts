@@ -7,6 +7,7 @@ import {
   MIN_TRACKED_LIQUIDITY_VALUE,
   MIN_TRACKED_POOL_DEPOSIT,
   REBUILD_WINDOW_MS,
+  WAITING_LOWEST_PRICE,
 } from './limits';
 import { GENESIS_POOL } from './poolMirror';
 import type { PoolState } from './poolMirror';
@@ -14,6 +15,7 @@ import {
   BORROW_POINTS_PER_GSUSD_DAY,
   LIQUIDITY_POINTS_PER_DOLLAR_DAY,
   POOL_POINTS_PER_GSUSD_DAY,
+  WAITING_POINTS_PER_DOLLAR_DAY,
 } from '../points/programConfig';
 
 const STATE_ID_BYTES = 8;
@@ -30,6 +32,7 @@ const liquidityFingerprint = (config: LedgerConfig): Record<string, string | num
         positionManager: config.liquidity.positionManager.toLowerCase(),
         minTrackedValue: MIN_TRACKED_LIQUIDITY_VALUE.toString(),
         maxTrackedPositions: MAX_TRACKED_LIQUIDITY_POSITIONS,
+        waitingLowestPrice: `${WAITING_LOWEST_PRICE.numerator}/${WAITING_LOWEST_PRICE.denominator}`,
       };
 
 /**
@@ -42,6 +45,7 @@ const pointsFingerprint = (config: LedgerConfig): Record<string, unknown> => ({
     borrow: BORROW_POINTS_PER_GSUSD_DAY.toString(),
     pool: POOL_POINTS_PER_GSUSD_DAY.toString(),
     liquidity: LIQUIDITY_POINTS_PER_DOLLAR_DAY.toString(),
+    waiting: WAITING_POINTS_PER_DOLLAR_DAY.toString(),
   },
   endTimestamp: config.pointsEndTimestamp,
 });
@@ -57,8 +61,9 @@ export const ledgerFingerprint = (config: LedgerConfig): string =>
   createHash('sha256')
     .update(
       JSON.stringify({
-        // 2: every record carries the points accumulators beside its three figures.
-        v: 2,
+        // 2: every record carries the points accumulators beside its figures.
+        // 3: liquidity waiting below the price is a figure of its own.
+        v: 3,
         chainId: config.chainId,
         vault: config.vault.toLowerCase(),
         pool: config.pool.toLowerCase(),

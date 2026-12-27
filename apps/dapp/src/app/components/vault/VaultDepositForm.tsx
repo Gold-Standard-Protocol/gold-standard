@@ -16,6 +16,7 @@ import { TokenInput } from '../TokenInput';
 import { PositionSummary } from './PositionSummary';
 import { toInputAmount } from '../../lib/format';
 import { riskRatios } from '../../lib/riskDefaults';
+import { useOnlyCollateral } from './useOnlyCollateral';
 import { useVaultAmount } from './useVaultAmount';
 
 export function VaultDepositForm() {
@@ -50,6 +51,7 @@ export function VaultDepositForm() {
 	// vault lists as active: a dormant collateral (XAUT on a PAXG-first deployment) stays out
 	// of the picker until governance activates it.
 	const activeTokens = useActiveCollateralTokens(chainId);
+	const onlyOne = useOnlyCollateral(activeTokens);
 	const selectableTokens = useMemo(
 		() =>
 			hasCollateral && selectedGoldToken
@@ -118,7 +120,7 @@ export function VaultDepositForm() {
 				onChangeAmount={handleAmountChange}
 				onMax={handleMax}
 				selectedToken={selectedGoldToken}
-				disableTokenSelection={hasCollateral}
+				disableTokenSelection={hasCollateral || onlyOne}
 				showMax={true}
 				reason={reason}
 				note={

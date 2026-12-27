@@ -102,5 +102,11 @@ why ("Price feed unavailable, retrying"), never a dash.
 - The About page (2026-12-07): a signed note set in the serif face behind a gold rule, with a role and
   no name under it, then a plain list of where to check what it says. The note is the one place the
   site speaks in the first person. It names where a return comes from and never promises one.
+- The vault page leads with what its reader came for (2026-12-27): a holder sees the position,
+  then the form; a visitor with no vault sees the form, then how it works. The empty state is a
+  short card under the form and is shown only to a connected wallet.
+- A choice between two ways to use a form is a radio pair built like the tab strip
+  (`components/ChoiceOfTwo.tsx`), the only control of its kind. A list of one is never a choice:
+  with a single collateral the form names it and offers no picker.
 - Under the footer links (2026-12-12) one quiet row gives the GSUSD token address in full and the
   contact address, so neither has to be looked for. The About page repeats both.

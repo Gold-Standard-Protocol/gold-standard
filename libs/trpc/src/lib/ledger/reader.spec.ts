@@ -167,17 +167,17 @@ describe('ledger readers', () => {
         address: WALLET,
         asOfBlock: '9000',
         asOfTimestamp: AS_OF,
-        usage: { debt: '11.15', pool: '20.23', liquidity: '9.31' },
-        balances: { debt: (1_000n * ONE).toString(), poolDeposit: (200n * ONE).toString(), liquidity: (2_000n * ONE).toString() },
+        usage: { debt: '11.15', pool: '20.23', liquidity: '9.31', waiting: '0.00' },
+        balances: { debt: (1_000n * ONE).toString(), poolDeposit: (200n * ONE).toString(), liquidity: (2_000n * ONE).toString(), waiting: '0' },
       });
     });
 
-    it('answers no sum of the three figures and nothing that orders the wallet among others', async () => {
+    it('answers no sum of the figures and nothing that orders the wallet among others', async () => {
       install();
       store.raw.accounts.set(wallet, encodeAccount(stored));
       const answer = await read();
       if (answer.status !== 'ok') throw new Error('expected ok');
-      expect(Object.keys(answer.usage)).toEqual(['debt', 'pool', 'liquidity']);
+      expect(Object.keys(answer.usage)).toEqual(['debt', 'pool', 'liquidity', 'waiting']);
       expect(JSON.stringify(answer)).not.toMatch(/total|rank|score|bonus/i);
     });
 
@@ -187,7 +187,7 @@ describe('ledger readers', () => {
       store.raw.accounts.set(wallet, encodeAccount({ ...newAccount(AS_OF), debtRaw: sliver, poolRaw: sliver, liquidityRaw: sliver + RAW_PER_UNIT_DAY / 1_000n }));
       const answer = await read();
       if (answer.status !== 'ok') throw new Error('expected ok');
-      expect(answer.usage).toEqual({ debt: '0.00', pool: '0.00', liquidity: '0.01' });
+      expect(answer.usage).toEqual({ debt: '0.00', pool: '0.00', liquidity: '0.01', waiting: '0.00' });
     });
 
     it('answers zeros for a wallet with no record', async () => {
@@ -197,8 +197,8 @@ describe('ledger readers', () => {
         address: WALLET,
         asOfBlock: '9000',
         asOfTimestamp: AS_OF,
-        usage: { debt: '0.00', pool: '0.00', liquidity: '0.00' },
-        balances: { debt: '0', poolDeposit: '0', liquidity: '0' },
+        usage: { debt: '0.00', pool: '0.00', liquidity: '0.00', waiting: '0.00' },
+        balances: { debt: '0', poolDeposit: '0', liquidity: '0', waiting: '0' },
       });
     });
 

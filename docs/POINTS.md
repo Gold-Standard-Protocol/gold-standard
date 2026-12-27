@@ -8,7 +8,7 @@ beyond the number itself.
 
 The program is computed beside the Gold Standard Usage Ledger
 ([`USAGE_LEDGER.md`](USAGE_LEDGER.md)), not inside it. The ledger stays what it was: an
-unweighted record of three figures per address, published in address order. Points are a
+unweighted record of its figures per address, published in address order. Points are a
 second set of figures, kept on the same record, accrued in the same indexing pass from the
 same balances over the same seconds, with a weight per activity applied. No ledger figure
 is derived from a points figure, and the ledger's page, API answers, export and
@@ -31,14 +31,16 @@ recomputes every score from `GOLD_VAULT_DEPLOY_BLOCK` and arrives at the same nu
 | Activity | Rate |
 | --- | --- |
 | Liquidity in the configured Uniswap v3 pool, in range | 5 points per dollar per day, valued at the peg |
+| The pool's dollar token alone, waiting below the price of GSUSD and no lower than $0.994 | 3 points per dollar per day, valued at the peg |
 | Stability pool deposit | 2 points per GSUSD deposited per day |
 | Borrowing | 1 point per GSUSD of vault debt principal per day |
 
-All three are time weighted and counted by the second, from `LEDGER_START_TIMESTAMP` until
+All of them are time weighted and counted by the second, from `LEDGER_START_TIMESTAMP` until
 the optional `LEDGER_POINTS_END_TIMESTAMP` (section 2). Before referrals (section 1.2),
 points are the balance times the rate times the days it was held: 1,000 GSUSD of debt held
 for one day is 1,000 points, 1,000 GSUSD in the stability pool for one day is 2,000 points
-and 1,000 dollars of in-range liquidity for one day is 5,000 points. The rates are the same
+1,000 dollars of in-range liquidity for one day is 5,000 points and 1,000 dollars waiting
+below the price for one day is 3,000 points. The rates are the same
 on every day of the program.
 
 The program starts where the ledger starts. Points count from the first recorded second,
@@ -51,8 +53,9 @@ about it.
 
 ### 1.1 How a score is accrued
 
-Each address record carries four accumulators beside its three ledger figures: points from
-borrowing, from the pool, from liquidity, and the part of those three that accrued after
+Each address record carries five accumulators beside its ledger figures: points from
+borrowing, from the pool, from liquidity in range, from liquidity waiting below the price, and
+the part of those four that accrued after
 the wallet's referral binding. They grow in the one function that grows the ledger figures
 (`settle` in `libs/trpc/src/lib/ledger/account.ts`), which the indexer calls before every
 change of a balance. Over an interval at a constant balance the accrual is
@@ -116,7 +119,7 @@ The program reads the ledger's variables (`USAGE_LEDGER.md` section 2) and adds 
 | `LEDGER_START_TIMESTAMP` | The ledger's start, and so the program's: points count from it. |
 | `LEDGER_POINTS_END_TIMESTAMP` | Optional. Unix seconds after which no points accrue, for the wallet, for its referral bonus and for its referrer alike. Must be after `LEDGER_START_TIMESTAMP` and at most 4102444800. Unset or blank: the program has no end. A malformed value leaves the whole ledger dormant with a line that names the variable. |
 
-With an end set, the three ledger figures keep counting after it: the end stops points and
+With an end set, the ledger figures keep counting after it: the end stops points and
 nothing else. The index keeps running, so the API never marks the standings `final`. From
 the end on the leaderboard answers `ended: true`, every score stays exactly what it was at
 the end, and a new referral binding is refused. Setting, moving or
@@ -136,6 +139,7 @@ the API sends.
 | `BORROW_POINTS_PER_GSUSD_DAY` | Points per GSUSD of debt per day |
 | `POOL_POINTS_PER_GSUSD_DAY` | Points per GSUSD in the pool per day |
 | `LIQUIDITY_POINTS_PER_DOLLAR_DAY` | Points per dollar of in-range liquidity, valued at the peg, per day |
+| `WAITING_POINTS_PER_DOLLAR_DAY` | Points per dollar of liquidity waiting below the price, valued at the peg, per day |
 | `REFERRER_SHARE_BPS` | The referrer's share, in basis points |
 | `REFERRED_BONUS_BPS` | The referred wallet's bonus, in basis points |
 | `LEADERBOARD_SIZE` | Rows on the leaderboard |
@@ -151,8 +155,8 @@ that would need new code.
 ## 4. How a weight change triggers a rebuild
 
 The ledger's stored state carries a fingerprint of everything a stored figure depends on
-(`ledgerFingerprint` in `libs/trpc/src/lib/ledger/meta.ts`). The three weights and the
-program end are part of it, beside the deployment, the start and the tracking limits. When the API starts with a fingerprint that
+(`ledgerFingerprint` in `libs/trpc/src/lib/ledger/meta.ts`). The four weights, the
+lowest price waiting liquidity may reach and the program end are part of it, beside the deployment, the start and the tracking limits. When the API starts with a fingerprint that
 differs from the stored one, the next index run logs
 
 ```
@@ -167,7 +171,9 @@ recomputed. The replay needs an RPC endpoint with historical state, as every reb
 This is also how the program reached a deployment that was already running the ledger: the
 release that introduced points changed the fingerprint, so the first run after the upgrade
 recomputed the ledger with the points accumulators filled in from the first recorded
-second. The three ledger figures come out of that replay exactly as they were.
+second. The ledger figures come out of that replay exactly as they were. The release of 27
+December 2026, which records and scores liquidity waiting below the price, does the same: the
+earlier figures come out unchanged and the new one is filled in from the first recorded second.
 
 The two referral rates and the leaderboard size are not in the fingerprint. They are
 applied when a score is read, so a change to them takes effect at the next index run with
@@ -182,7 +188,7 @@ ledger's own three:
 
 | Key | Content | Recomputable |
 | --- | --- | --- |
-| `:accounts` | The ledger's record per address, which also carries the four points accumulators | yes |
+| `:accounts` | The ledger's record per address, which also carries the five points accumulators | yes |
 | `:leaderboard` | The top 100 scores and the participant count, as of the index block | yes |
 | `:refincome` | Per referrer: the post-binding points of its referred wallets, and their count | yes |
 | `:referrals` | Per referred wallet: its referrer and the binding time | no |
@@ -277,7 +283,7 @@ every score. The export does not contain the referral bindings. They stay in Red
 `:referrals` and in the journal (section 6).
 
 This export is separate from the ledger's own (`USAGE_LEDGER.md` section 7), which is
-unchanged: three unweighted figures per address, in address order, with no rank.
+unchanged: unweighted figures per address, in address order, with no rank.
 
 ## 8. Limits
 
@@ -319,20 +325,21 @@ Three tRPC procedures, always present so that the dapp's types are stable. Each 
 | Procedure | Kind | Answers |
 | --- | --- | --- |
 | `pointsRouter.leaderboard` | query | `disabled`, `unavailable` (with the schedule) or `ok` with the schedule, the index block and time, the participant count and up to 100 rows |
-| `pointsRouter.account` | query | `disabled`, `unavailable` or `ok` with the wallet's points by source (borrowing, pool, liquidity), the balances the index counts and its referral |
+| `pointsRouter.account` | query | `disabled`, `unavailable` or `ok` with the wallet's points by source (borrowing, pool, liquidity in range, liquidity waiting), the balances the index counts and its referral |
 | `pointsRouter.bindReferral` | mutation | `bound`, `already-bound` or `rejected` with a reason |
 
 Wallets with exactly equal points share a rank on the leaderboard and the next rank skips
 past them; they are listed in address order, so at a tie on row 100 the lower address is
-the one shown. The five figures of an account (borrowing, pool, liquidity, referral bonus,
-from referrals) are rounded so that they add up to the total as shown; none moves by more
+the one shown. The six figures of an account (borrowing, pool, liquidity, waiting, referral
+bonus, from referrals) are rounded so that they add up to the total as shown; none moves by more
 than a hundredth of a point.
 
-The schedule in a leaderboard answer carries `liquidityPointsPerDollarDay`: the rate as a
-string while the liquidity dimension is on and `null` while it is off. An account answer
-always carries `points.liquidity` and `balances.liquidity` (the value at the peg, in
-dollars with 18 decimals, of the wallet's positions that are in range); both are zero while
-the dimension is off.
+The schedule in a leaderboard answer carries `liquidityPointsPerDollarDay` and
+`waitingPointsPerDollarDay`: the rates as strings while the liquidity dimension is on and
+`null` while it is off. An account answer always carries `points.liquidity`, `points.waiting`,
+`balances.liquidity` and `balances.waiting` (the value at the peg, in dollars with 18 decimals,
+of the wallet's positions that are in range, and of those that wait below the price); all are
+zero while the dimension is off.
 
 The schedule also carries `endTimestamp` (unix seconds, or `null` for a program with no
 end). Beside it, `unavailable` and `ok` carry `ended`: true from the end on by the API

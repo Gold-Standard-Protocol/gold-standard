@@ -31,7 +31,7 @@ describe('isHighestRate', () => {
 });
 
 describe('pointsPerDay', () => {
-	const balances = { debt: GSUSD(1000), poolDeposit: GSUSD(500), liquidity: GSUSD(2000) };
+	const balances = { debt: GSUSD(1000), poolDeposit: GSUSD(500), liquidity: GSUSD(2000), waiting: GSUSD(0) };
 
 	it('is each balance times its rate, and nothing more', () => {
 		// 1000 x 1 + 500 x 2 + 2000 x 5 = 12,000 a day.
@@ -46,6 +46,12 @@ describe('pointsPerDay', () => {
 		expect(pointsPerDay({ balances, program: LIQUIDITY_PROGRAM, referred: true })).toBe('12600.00');
 	});
 
+	it('counts USDC waiting below the price at its own rate, and not at all while the API sends none', () => {
+		const waiting = { debt: '0', poolDeposit: '0', liquidity: '0', waiting: '2000000000000000000000' };
+		expect(pointsPerDay({ balances: waiting, program: LIQUIDITY_PROGRAM, referred: false })).toBe('6000.00');
+		expect(pointsPerDay({ balances: waiting, program: { ...LIQUIDITY_PROGRAM, waitingPointsPerDollarDay: null }, referred: false })).toBe('0.00');
+	});
+
 	it('follows changed rates, decimal rates included', () => {
 		const program = { ...LIQUIDITY_PROGRAM, liquidityPointsPerDollarDay: '2.5', referredBonusBps: 250 };
 		// 1000 + 1000 + 5000 = 7,000, plus 2.5%.
@@ -53,12 +59,12 @@ describe('pointsPerDay', () => {
 	});
 
 	it('rounds down to two fraction digits', () => {
-		const small = { debt: '1234567890123456789', poolDeposit: '0', liquidity: '0' };
+		const small = { debt: '1234567890123456789', poolDeposit: '0', liquidity: '0', waiting: '0' };
 		expect(pointsPerDay({ balances: small, program: PROGRAM, referred: false })).toBe('1.23');
 	});
 
 	it('is a plain zero for a wallet with no balance', () => {
-		const none = { debt: '0', poolDeposit: '0', liquidity: '0' };
+		const none = { debt: '0', poolDeposit: '0', liquidity: '0', waiting: '0' };
 		expect(pointsPerDay({ balances: none, program: LIQUIDITY_PROGRAM, referred: true })).toBe('0.00');
 	});
 

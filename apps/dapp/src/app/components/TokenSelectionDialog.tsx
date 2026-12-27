@@ -1,3 +1,4 @@
+import { useAccount } from 'wagmi';
 import { useTokenBalance } from '@goldstandard/hooks';
 import { Token } from '@goldstandard/models';
 import {
@@ -16,6 +17,7 @@ function TokenRow({
   token: Token;
   onTokenSelected: (token: Token) => void;
 }) {
+  const { isConnected } = useAccount();
   const { data: amount, isLoading } = useTokenBalance(token);
   return (
     <button
@@ -31,15 +33,18 @@ function TokenRow({
         <span className="text-sm font-semibold text-foreground">{token.name}</span>
         <span className="text-xs text-muted-foreground">{token.symbol}</span>
       </div>
-      <div className="text-right">
-        {isLoading ? (
-          <Skeleton className="h-5 w-[60px]" />
-        ) : (
-          <span className="nums text-sm font-medium text-foreground">
-            {amount ? `${amount.toSignificant(6)} ${token.symbol}` : 'Balance unavailable'}
-          </span>
-        )}
-      </div>
+      {/* Without a wallet there is no balance to read, so there is none to call unavailable. */}
+      {isConnected && (
+        <div className="text-right">
+          {isLoading ? (
+            <Skeleton className="h-5 w-[60px]" />
+          ) : (
+            <span className="nums text-sm font-medium text-foreground">
+              {amount ? `${amount.toSignificant(6)} ${token.symbol}` : 'Balance unavailable'}
+            </span>
+          )}
+        </div>
+      )}
     </button>
   );
 }

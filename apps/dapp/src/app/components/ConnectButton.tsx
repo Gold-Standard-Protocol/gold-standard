@@ -18,7 +18,8 @@ export const ConnectButton = (props: ConnectButtonProps) => {
       <Button {...props} data-wallet-control disabled={props.disabled || pending} loading={pending}
         onClick={() => walletUi.open('connect')}>
         <WalletIcon className="h-4 w-4" aria-hidden="true" />
-        Connect<span className="hidden min-[380px]:inline">&nbsp;Wallet</span>
+        {/* One child: the button puts a gap between its children, which would split the label. */}
+        <span>Connect<span className="hidden min-[380px]:inline">&nbsp;Wallet</span></span>
       </Button>
     );
   }

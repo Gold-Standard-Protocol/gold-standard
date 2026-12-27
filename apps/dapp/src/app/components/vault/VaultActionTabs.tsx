@@ -8,6 +8,7 @@ import { VaultMintForm } from './VaultMintForm';
 import { VaultRepayForm } from './VaultRepayForm';
 import { VaultWithdrawForm } from './VaultWithdrawForm';
 import { VaultButton } from './VaultButton';
+import { useFirstLoan } from './useFirstLoan';
 
 const tabs: { value: VaultActionType; label: string; hint: string }[] = [
 	{
@@ -36,13 +37,13 @@ const tabs: { value: VaultActionType; label: string; hint: string }[] = [
 const DEPOSIT_AND_BORROW_HINT = 'Deposit tokenised gold and borrow GSUSD against it in one go.';
 
 export function VaultActionTabs() {
-	const { state, position, userAddress } = useVaultContext();
+	const { state, userAddress } = useVaultContext();
 	const { setActiveTab } = useVaultStateActions();
 
 	// A wallet with no vault has to deposit before it can mint, so its deposit tab offers both
 	// together. A vault that holds anything keeps the separate forms, and so does a position
 	// that has not been read yet or could not be: nothing is assumed empty.
-	const firstLoan = !userAddress || (position.position !== undefined && !position.hasPosition);
+	const firstLoan = useFirstLoan();
 	const [depositOnly, setDepositOnly] = useState(false);
 	// The choice belongs to the wallet that made it.
 	useEffect(() => setDepositOnly(false), [userAddress]);

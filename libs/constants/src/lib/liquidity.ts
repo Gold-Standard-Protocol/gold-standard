@@ -40,6 +40,14 @@ export const LIQUIDITY_BAND_LOWER: PriceFraction = { numerator: 995n, denominato
 export const LIQUIDITY_BAND_UPPER: PriceFraction = { numerator: 1005n, denominator: 1000n };
 
 /**
+ * The lowest price a position of the paired token alone may reach and still count as waiting
+ * liquidity in the points program: just under the band above rounded outward, so every such
+ * position the page opens counts. The ledger applies the same figure
+ * (libs/trpc/src/lib/ledger/limits.ts, WAITING_LOWEST_PRICE); a test holds the two equal.
+ */
+export const LIQUIDITY_WAITING_LOWEST: PriceFraction = { numerator: 994n, denominator: 1000n };
+
+/**
  * How far the pool PRICE may move between the review and the block before a deposit or a
  * removal is refused, in basis points of price (10 = 0.10%). It is not a tolerance on the
  * token amounts: inside a band this narrow the split between the two tokens turns many times

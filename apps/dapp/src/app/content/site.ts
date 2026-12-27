@@ -345,7 +345,7 @@ const SMALLEST_LOAN = TARGET_CHAIN_ID === ChainId.MAINNET ? '1,000 GSUSD' : '100
  * The ten questions of the landing page, in plain words, quoting the borrowing rate they
  * are given. The last two keep the answers of the full list.
  */
-export function landingFaq(rate: string): FaqItem[] {
+export function landingFaq(rate: string, swapFee: boolean): FaqItem[] {
   return [
     {
       question: 'What is Gold Standard?',
@@ -359,7 +359,7 @@ export function landingFaq(rate: string): FaqItem[] {
     },
     {
       question: 'What does it cost?',
-      answer: `${rate} a year on what you borrow, plus 0.05% each time you borrow. There is no protocol fee to deposit, withdraw or pay back. The rate is set by governance, and any change waits 48 hours in public.`,
+      answer: `${rate} a year on what you borrow, plus 0.05% each time you borrow. There is no protocol fee to deposit, withdraw or pay back.${swapFee ? ' Swapping GSUSD on this site costs 0.05% beside the pool’s own fee.' : ''} The rate is set by governance, and any change waits 48 hours in public.`,
     },
     {
       question: 'How much can I borrow?',

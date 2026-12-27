@@ -140,7 +140,7 @@ function minimumDebtBreach(
 	principalDebt: bigint | undefined,
 	minDebt: bigint
 ): string | undefined {
-	const minDebtWhole = minDebt / 10n ** BigInt(GSUSD_DECIMALS);
+	const minDebtWhole = (minDebt / 10n ** BigInt(GSUSD_DECIMALS)).toLocaleString('en-US');
 	// Principal is never above the fee-inclusive debt, so the fee-inclusive figure is a
 	// safe stand-in: it can miss a revert, never invent one.
 	const principal = principalDebt ?? currentDebt;

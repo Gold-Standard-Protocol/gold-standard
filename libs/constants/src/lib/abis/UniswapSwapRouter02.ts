@@ -79,4 +79,27 @@ export const uniswapSwapRouter02Abi = [
 		stateMutability: 'payable',
 		type: 'function',
 	},
+	// The two calls that take a share out of what is paid IN: the router first pulls it from the
+	// caller, then hands everything it holds of that token to the recipient.
+	{
+		inputs: [
+			{ internalType: 'address', name: 'token', type: 'address' },
+			{ internalType: 'uint256', name: 'value', type: 'uint256' },
+		],
+		name: 'pull',
+		outputs: [],
+		stateMutability: 'payable',
+		type: 'function',
+	},
+	{
+		inputs: [
+			{ internalType: 'address', name: 'token', type: 'address' },
+			{ internalType: 'uint256', name: 'amountMinimum', type: 'uint256' },
+			{ internalType: 'address', name: 'recipient', type: 'address' },
+		],
+		name: 'sweepToken',
+		outputs: [],
+		stateMutability: 'payable',
+		type: 'function',
+	},
 ] as const;

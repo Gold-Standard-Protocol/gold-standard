@@ -1,9 +1,9 @@
 /**
- * The units of the usage ledger. Each of the three dimensions is an amount held over time,
+ * The units of the usage ledger. Each dimension is an amount held over time,
  * kept as the amount in base units (18 decimals) times seconds and reported in its natural
  * unit: GSUSD-days for vault debt and for stability pool deposits, dollar-days for
  * liquidity. No dimension is weighted against another, no period counts for more than
- * another and the three figures are never added together.
+ * another and the figures are never added together.
  *
  * The ledger is a record of past usage only. No token exists, no token is promised, and
  * the ledger confers no rights and may never confer any (docs/TOKEN_POLICY.md section 2).

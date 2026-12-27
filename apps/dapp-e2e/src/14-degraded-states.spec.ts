@@ -26,16 +26,38 @@ import { rpc } from './rpcProbe';
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
 
-/** Answers 503 to every RPC request whose body contains `needle`, for as long as `failing()` holds. */
-async function failRpcWhile(page: Page, needle: string, failing: () => boolean): Promise<void> {
+/**
+ * Answers 503 to every RPC request whose body contains `needle`, for as long as `failing()` holds.
+ *
+ * Returns a wait for the matching requests that were let through before that. One of them can
+ * still be on its way to the node when the test starts failing the rest, and it would then
+ * read whatever the test does to the chain next: the page asks for a receipt the moment the
+ * wallet returns the hash, and a block mined a few milliseconds later was in its answer.
+ */
+async function failRpcWhile(page: Page, needle: string, failing: () => boolean): Promise<() => Promise<void>> {
+	const letThrough = new Set<Promise<void>>();
 	await page.route(`${RPC}/**`, async (route) => {
 		const body = (route.request().postData() ?? '').toLowerCase();
-		if (failing() && body.includes(needle.toLowerCase())) {
+		if (!body.includes(needle.toLowerCase())) {
+			await route.continue();
+			return;
+		}
+		if (failing()) {
 			await route.fulfill({ status: 503, contentType: 'text/plain', body: 'unavailable' });
 			return;
 		}
-		await route.continue();
+		// Fetched here rather than continued, so the test can tell when the node has answered.
+		const answered = route.fetch().then((response) => route.fulfill({ response }));
+		letThrough.add(answered);
+		try {
+			await answered;
+		} finally {
+			letThrough.delete(answered);
+		}
 	});
+	return async () => {
+		await Promise.allSettled([...letThrough]);
+	};
 }
 
 /** No sideways scroll: nothing in the page is wider than the viewport. */
@@ -95,7 +117,7 @@ test.describe.serial('degraded reads and unhealthy vaults', () => {
 	test('a receipt wait that cannot read the chain says so, and never that the transaction reverted', async ({ page }, testInfo) => {
 		test.setTimeout(4 * 60_000);
 		let failing = false;
-		await failRpcWhile(page, 'eth_getTransactionReceipt', () => failing);
+		const receiptReadsAnswered = await failRpcWhile(page, 'eth_getTransactionReceipt', () => failing);
 
 		await page.goto('/pool');
 		await expectWalletConnected(page);
@@ -111,6 +133,8 @@ test.describe.serial('degraded reads and unhealthy vaults', () => {
 			await openDialog(page).getByRole('button', { name: /^Confirm deposit$/ }).click();
 			await expect(receipt.getByRole('status', { name: 'Waiting for confirmation' })).toBeVisible({ timeout: 30_000 });
 			failing = true;
+			// A receipt read sent before this line must be answered before the block exists.
+			await receiptReadsAnswered();
 			await rpc('evm_mine');
 
 			const unconfirmed = receipt.getByRole('status', { name: 'Not confirmed yet' });

@@ -33,20 +33,20 @@ describe('VaultPositionCard empty state', () => {
 	it('names only the active collateral', () => {
 		active.tokens = { PAXG: token('PAXG') };
 		render(<VaultPositionCard />);
-		expect(screen.getByText(/Deposit gold collateral \(PAXG\) below/)).toBeTruthy();
+		expect(screen.getByText('This wallet has no vault yet. A deposit of PAXG opens one.')).toBeTruthy();
 		expect(screen.queryByText(/XAUT/)).toBeNull();
 	});
 
 	it('names every active collateral once governance activates another', () => {
 		active.tokens = { PAXG: token('PAXG'), XAUT: token('XAUT') };
 		render(<VaultPositionCard />);
-		expect(screen.getByText(/Deposit gold collateral \(PAXG or XAUT\) below/)).toBeTruthy();
+		expect(screen.getByText('This wallet has no vault yet. A deposit of PAXG or XAUT opens one.')).toBeTruthy();
 	});
 
 	it('names no token while the list is loading', () => {
 		active.tokens = undefined;
 		render(<VaultPositionCard />);
-		expect(screen.getByText(/^Deposit gold collateral below/)).toBeTruthy();
+		expect(screen.getByText('This wallet has no vault yet. A deposit of gold opens one.')).toBeTruthy();
 	});
 });
 

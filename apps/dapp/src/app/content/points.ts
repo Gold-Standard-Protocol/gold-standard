@@ -51,13 +51,16 @@ export const POINTS_COPY = {
 		referralIncome: 'From referrals',
 		debtCounted: 'Debt counted',
 		poolCounted: 'Pool deposit counted',
+		waiting: 'USDC waiting',
 		// The value at the peg of the positions that are in range, in dollars.
 		liquidityCounted: 'Liquidity counted, in range',
+		// The same for the positions that hold USDC alone, below the price.
+		waitingCounted: 'USDC counted, waiting below the price',
 		liquidityUnit: 'USD',
 		unreadBalance: 'Not readable',
 		none: 'This wallet has not earned points yet. Points accrue while it keeps GSUSD in the stability pool or owes GSUSD on a vault.',
 		noneWithLiquidity:
-			'This wallet has not earned points yet. Points accrue while it holds a position that is in range in the GSUSD pool on Uniswap, keeps GSUSD in the stability pool or owes GSUSD on a vault.',
+			'This wallet has not earned points yet. Points accrue while it holds a position that counts in the GSUSD pool on Uniswap, keeps GSUSD in the stability pool or owes GSUSD on a vault.',
 		asOf: (block: string, time: string) => `Counted to block ${block}, ${time}.`,
 		finalTotal: 'Final points',
 		// The line at the top of the page states the end; these say only what is true of the card.
@@ -126,14 +129,16 @@ export const POINTS_COPY = {
 		title: 'How points accrue',
 		titleEnded: 'How points accrued',
 		loading: 'Loading the rates',
-		// The three sources, each with the figure the API sent and its unit.
+		// The sources, each with the figure the API sent and its unit.
 		liquiditySource: 'Liquidity in range',
 		liquidityWhere: 'GSUSD pool on Uniswap v3',
+		waitingSource: 'USDC waiting below the price',
+		waitingWhere: 'The same pool, with USDC alone',
 		poolSource: 'Stability pool deposits',
 		borrowSource: 'Vault debt',
 		perDollarDay: (points: string) => `${plural(points, 'point', 'points')} per dollar per day`,
 		perGsusdDay: (points: string) => `${plural(points, 'point', 'points')} per GSUSD per day`,
-		highest: 'The highest rate of the three.',
+		highest: 'The highest rate.',
 		addLiquidity: 'Add liquidity',
 		addLiquidityHint: ' on Uniswap, opens in a new tab',
 		/** The small link beside the button in a build that adds liquidity on its own Earn page. */
@@ -141,12 +146,17 @@ export const POINTS_COPY = {
 		openPoolHint: ', opens in a new tab',
 		liquidityRule:
 			'A position counts at the value it holds when GSUSD trades at one dollar, and earns nothing while the pool price is outside its range.',
+		// While the API scores USDC that waits below the price as a source of its own.
+		waitingRule:
+			'A position counts at the value it holds when GSUSD trades at one dollar. Outside its range it earns nothing, with one exception: USDC alone, waiting close below the price, earns the rate shown for it.',
+		waitingRuleEnded:
+			'A position counted at the value it holds when GSUSD trades at one dollar. Outside its range it earned nothing, with one exception: USDC alone, waiting close below the price, earned the rate shown for it.',
 		perSecond: 'Both are counted by the second.',
-		perSecondAll: 'All three are counted by the second.',
+		perSecondAll: 'All are counted by the second.',
 		liquidityRuleEnded:
 			'A position counted at the value it holds when GSUSD trades at one dollar, and earned nothing while the pool price was outside its range.',
 		perSecondEnded: 'Both were counted by the second.',
-		perSecondAllEnded: 'All three were counted by the second.',
+		perSecondAllEnded: 'All were counted by the second.',
 		referralTitle: 'Referrals',
 		referralTerms: (referrerShare: string, referredBonus: string) =>
 			`When a wallet you referred earns points, you earn ${referrerShare}% of them on top. A referred wallet earns a ${referredBonus}% bonus on its own points. Both apply from the moment the referral is confirmed. A wallet can confirm one referral and cannot change it.`,

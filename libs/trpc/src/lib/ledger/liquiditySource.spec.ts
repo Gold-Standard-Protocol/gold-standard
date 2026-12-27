@@ -13,6 +13,7 @@ describe('resolveLiquiditySource', () => {
       fee: 500,
       decimals0: 18,
       decimals1: 6,
+      gsusdIsToken0: true,
     });
   });
 

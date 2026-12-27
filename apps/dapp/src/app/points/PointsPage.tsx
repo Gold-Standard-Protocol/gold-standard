@@ -6,6 +6,7 @@ import { SectionHeader } from '../components/marketing/Section';
 import { Reveal } from '../components/Reveal';
 import { POINTS_COPY } from '../content/points';
 import { ledgerRecordUrl } from '../lib/deployment';
+import { waitingRateOf } from './earning';
 import { formatLocal, formatUtc } from './formatPoints';
 import { LeaderboardTable } from './LeaderboardTable';
 import { PointsSummaryCard, type EarningView } from './PointsSummaryCard';
@@ -95,6 +96,7 @@ export default function PointsPage() {
 	const ended = season?.ended === true;
 	// Liquidity is a source only while the API sends its rate; until then the page says nothing about it.
 	const liquidity = typeof program?.liquidityPointsPerDollarDay === 'string';
+	const waiting = program !== undefined && waitingRateOf(program) !== undefined;
 	// The daily figure is shown only while points accrue: not before the start and not after the end.
 	const earning: EarningView =
 		program && isAccruing(leaderboard.data, nowSeconds)
@@ -133,7 +135,7 @@ export default function PointsPage() {
 			)}
 
 			<Reveal className="mb-6">
-				<PointsSummaryCard address={address} account={account} startsOn={startsOn} ended={ended} liquidity={liquidity} earning={earning} />
+				<PointsSummaryCard address={address} account={account} startsOn={startsOn} ended={ended} liquidity={liquidity} waiting={waiting} earning={earning} />
 			</Reveal>
 
 			{/* A visitor who arrived with a referral link finds the prompt here, not below a long table. */}

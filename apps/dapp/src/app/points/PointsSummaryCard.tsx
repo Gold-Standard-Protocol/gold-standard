@@ -33,6 +33,8 @@ interface PointsSummaryCardProps {
 	ended?: boolean;
 	/** True while the API scores liquidity as a third source; nothing about it is shown otherwise. */
 	liquidity?: boolean;
+	/** True while the API scores USDC waiting below the price as a source of its own. */
+	waiting?: boolean;
 	/** The rates of the program, for the daily figure. */
 	earning?: EarningView;
 }
@@ -94,7 +96,7 @@ function Balance({ label, wei, unit = 'GSUSD', wide = false }: { label: string; 
 	);
 }
 
-function Figures({ account, startsOn, ended, liquidity, earning }: { account: OkAccount; startsOn?: string; ended: boolean; liquidity: boolean; earning: EarningView }) {
+function Figures({ account, startsOn, ended, liquidity, waiting, earning }: { account: OkAccount; startsOn?: string; ended: boolean; liquidity: boolean; waiting: boolean; earning: EarningView }) {
 	const none = ended ? COPY.noneEnded : liquidity ? COPY.noneWithLiquidity : COPY.none;
 	const { points, balances } = account;
 	// Final only once the API says so: between the end and that moment the figures can still move.
@@ -128,6 +130,7 @@ function Figures({ account, startsOn, ended, liquidity, earning }: { account: Ok
 			) : (
 				<dl className="divide-y divide-border border-y border-border">
 					{liquidity && <Row label={COPY.liquidity} value={points.liquidity} />}
+					{waiting && <Row label={COPY.waiting} value={points.waiting} />}
 					<Row label={COPY.pool} value={points.pool} />
 					<Row label={COPY.borrow} value={points.borrow} />
 					<Row label={COPY.referralBonus} value={points.referralBonus} />
@@ -138,6 +141,7 @@ function Figures({ account, startsOn, ended, liquidity, earning }: { account: Ok
 			<div>
 				<dl className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
 					{liquidity && <Balance label={COPY.liquidityCounted} wei={balances.liquidity} unit={COPY.liquidityUnit} wide />}
+					{waiting && <Balance label={COPY.waitingCounted} wei={balances.waiting} unit={COPY.liquidityUnit} wide />}
 					<Balance label={COPY.poolCounted} wei={balances.poolDeposit} />
 					<Balance label={COPY.debtCounted} wei={balances.debt} />
 				</dl>
@@ -150,7 +154,7 @@ function Figures({ account, startsOn, ended, liquidity, earning }: { account: Ok
 }
 
 /** The connected wallet's total, what it earns per day now, its breakdown by source and the balances the index counted. */
-export function PointsSummaryCard({ address, account, startsOn, ended = false, liquidity = false, earning = NO_EARNING }: PointsSummaryCardProps) {
+export function PointsSummaryCard({ address, account, startsOn, ended = false, liquidity = false, waiting = false, earning = NO_EARNING }: PointsSummaryCardProps) {
 	if (!address) {
 		return (
 			<PointsCard title={COPY.title}>
@@ -196,7 +200,7 @@ export function PointsSummaryCard({ address, account, startsOn, ended = false, l
 
 	return (
 		<PointsCard title={COPY.title}>
-			<Figures account={data} startsOn={startsOn} ended={ended} liquidity={liquidity} earning={earning} />
+			<Figures account={data} startsOn={startsOn} ended={ended} liquidity={liquidity} waiting={waiting} earning={earning} />
 		</PointsCard>
 	);
 }

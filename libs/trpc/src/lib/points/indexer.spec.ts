@@ -118,7 +118,7 @@ describe('points in the ledger indexing pass', () => {
     const ledger = await readLedger({ config, store });
     const [alice, bob] = ledger.rows;
     expect(alice.debtGsusdDays).toBe(bob.poolGsusdDays);
-    expect(Object.keys(alice)).toEqual(['address', 'debtGsusdDays', 'poolGsusdDays', 'liquidityDollarDays', 'debtGsusd', 'poolGsusd', 'liquidityDollars']);
+    expect(Object.keys(alice)).toEqual(['address', 'debtGsusdDays', 'poolGsusdDays', 'liquidityDollarDays', 'waitingDollarDays', 'debtGsusd', 'poolGsusd', 'liquidityDollars', 'waitingDollars']);
   });
 
   it('recomputes the same points from a wiped store as the incremental runs produced', async () => {

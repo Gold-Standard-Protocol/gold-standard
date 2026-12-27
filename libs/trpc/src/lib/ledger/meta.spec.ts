@@ -21,7 +21,7 @@ describe('ledger meta', () => {
   });
 
   it('is pinned for the test configuration, so a change to what it covers is deliberate', () => {
-    expect(ledgerFingerprint(config)).toBe('c063efcf840ce7049cbedb77dd08a83a2207c2a168bc4cf6e4acd024a53081d2');
+    expect(ledgerFingerprint(config)).toBe('a3fd01cf40761ec830bd19a7b10f0efdc165f8d925ff473e1c3dd8ce3ad97919');
   });
 
   it('includes the liquidity dimension, and is unchanged for a ledger without it', () => {

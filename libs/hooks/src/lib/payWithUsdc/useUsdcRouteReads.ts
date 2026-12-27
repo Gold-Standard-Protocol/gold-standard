@@ -23,22 +23,43 @@ export interface UsdcRouteReads {
 /** How often the wallet's balances and allowances are read again while a form shows them. */
 const ROUTE_READS_INTERVAL_MS = 15_000;
 
+interface ReadEntry {
+	status: 'success' | 'failure';
+	result?: unknown;
+}
+
+// A failed read stays undefined. Reading it as zero would plan an approval that is not
+// needed, or say the wallet holds nothing.
+const read = <T,>(entries: readonly ReadEntry[] | undefined, index: number): T | undefined => {
+	const entry = entries?.[index];
+	return entry?.status === 'success' ? (entry.result as T) : undefined;
+};
+
+const anyFailed = (entries: readonly ReadEntry[] | undefined): boolean => entries?.some((entry) => entry.status === 'failure') ?? false;
+
 /**
- * Everything a purchase or a sale of GSUSD is sized from, in one multicall: the paid token's
- * decimals and symbol, the wallet's balance of it and of GSUSD, and the two allowances that
- * decide whether the purchase or the sale needs its approval step.
+ * Everything a purchase or a sale of GSUSD is sized from: the paid token's decimals and
+ * symbol, read with or without a wallet, then the wallet's balance of it and of GSUSD, and
+ * the two allowances that decide whether the purchase or the sale needs its approval step.
  */
 export function useUsdcRouteReads(chainId: GoldVaultChainId | undefined, enabled = true): UsdcRouteReads {
 	const route = getUsdcRoute(chainId);
 	const { address } = useAccount();
-	const active = enabled && !!route && !!address;
+	const known = enabled && !!route;
+	const active = known && !!address;
 	const pay = { address: route?.payToken, abi: erc20Abi } as const;
 	const gsusd = { address: route?.gsusd, abi: erc20Abi } as const;
 
-	const { data, isLoading, isError } = useReadContracts({
+	// The token's own facts need no wallet: a visitor who has not connected still sees a quote.
+	const facts = useReadContracts({
 		contracts: [
 			{ ...pay, functionName: 'decimals' },
 			{ ...pay, functionName: 'symbol' },
+		],
+		query: { enabled: known, staleTime: Infinity },
+	});
+	const held = useReadContracts({
+		contracts: [
 			{ ...pay, functionName: 'balanceOf', args: [address as Address] },
 			{ ...pay, functionName: 'allowance', args: [address as Address, route?.router.address as Address] },
 			{ ...gsusd, functionName: 'balanceOf', args: [address as Address] },
@@ -47,22 +68,15 @@ export function useUsdcRouteReads(chainId: GoldVaultChainId | undefined, enabled
 		query: { enabled: active, refetchInterval: ROUTE_READS_INTERVAL_MS },
 	});
 
-	// A failed read stays undefined. Reading it as zero would plan an approval that is not
-	// needed, or say the wallet holds nothing.
-	const read = <T,>(index: number): T | undefined => {
-		const entry = data?.[index];
-		return entry?.status === 'success' ? (entry.result as T) : undefined;
-	};
-
 	return {
 		route,
-		payDecimals: read<number>(0),
-		paySymbol: read<string>(1),
-		payBalance: read<bigint>(2),
-		payAllowance: read<bigint>(3),
-		gsusdBalance: read<bigint>(4),
-		gsusdAllowance: read<bigint>(5),
-		isLoading: active && isLoading,
-		isError: isError || (data?.some((entry) => entry.status === 'failure') ?? false),
+		payDecimals: read<number>(facts.data, 0),
+		paySymbol: read<string>(facts.data, 1),
+		payBalance: address ? read<bigint>(held.data, 0) : undefined,
+		payAllowance: address ? read<bigint>(held.data, 1) : undefined,
+		gsusdBalance: address ? read<bigint>(held.data, 2) : undefined,
+		gsusdAllowance: address ? read<bigint>(held.data, 3) : undefined,
+		isLoading: (known && facts.isLoading) || (active && held.isLoading),
+		isError: facts.isError || anyFailed(facts.data) || (active && (held.isError || anyFailed(held.data))),
 	};
 }

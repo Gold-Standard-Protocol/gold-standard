@@ -143,7 +143,8 @@ describe('indexLedger with the liquidity dimension', () => {
       const hundredths = (raw * 100n) / RAW_PER_UNIT_DAY;
       return `${hundredths / 100n}.${(hundredths % 100n).toString().padStart(2, '0')}`;
     };
-    expect(aliceAnswer.usage).toEqual({ debt: '0.00', pool: '0.00', liquidity: dollarDays(recorded(VALUE, 200n)) });
+    // From block 600 to 700 the price is above her range: the position is dollars alone, and waits.
+    expect(aliceAnswer.usage).toEqual({ debt: '0.00', pool: '0.00', liquidity: dollarDays(recorded(VALUE, 200n)), waiting: dollarDays(recorded(VALUE, 100n)) });
     expect(aliceAnswer.balances.liquidity).toBe('0');
     expect(bobAnswer.usage.liquidity).toBe(dollarDays(recorded(VALUE, 100n)));
     expect(bobAnswer.balances.liquidity).toBe(VALUE.toString());

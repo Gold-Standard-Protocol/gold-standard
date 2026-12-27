@@ -34,6 +34,7 @@ const world = vi.hoisted(() => ({
 	readsFail: false,
 	quote: { proceeds: undefined as bigint | undefined, isLoading: false, notEnoughLiquidity: false, isError: false },
 	quoted: [] as (bigint | undefined)[],
+	poolHolds: undefined as bigint | undefined,
 }));
 
 const ROUTE = vi.hoisted(() => ({
@@ -115,8 +116,9 @@ vi.mock('@goldstandard/hooks', async (importOriginal) => {
 		usePlanCheck: () => world.check,
 		useUsdcRouteReads: () => ({
 			route: world.routeOn ? ROUTE : undefined,
-			payDecimals: world.connected && !world.readsFail ? 6 : undefined,
-			paySymbol: world.connected ? world.paySymbol : undefined,
+			// The token's own facts need no wallet; the wallet's side of it does.
+			payDecimals: world.readsFail ? undefined : 6,
+			paySymbol: world.paySymbol,
 			payBalance: 0n,
 			payAllowance: 0n,
 			gsusdBalance: 250n * 10n ** 18n,
@@ -135,6 +137,7 @@ vi.mock('@goldstandard/hooks', async (importOriginal) => {
 				isError: asked && world.quote.isError,
 			};
 		},
+		usePoolPayBalance: (_chainId: unknown, enabled: boolean) => (enabled ? world.poolHolds : undefined),
 		useSwapDeadline: () => 1_800_000_000n,
 	};
 });
@@ -184,6 +187,7 @@ const swapOf = (call: PlannedCall) => {
 
 describe('VaultDepositBorrowForm with the GSUSD/USDC route', () => {
 	beforeEach(() => {
+		world.poolHolds = undefined;
 		world.connected = true;
 		world.selected = PAXG;
 		world.decimals = 18;
@@ -406,11 +410,35 @@ describe('VaultDepositBorrowForm with the GSUSD/USDC route', () => {
 		expect(action().disabled).toBe(true);
 	});
 
-	it('tells a visitor with no wallet that the pool price needs one', () => {
+	it('shows a visitor with no wallet what a loan would bring in USDC', () => {
 		world.connected = false;
+		world.quote.proceeds = 998_500_000n;
 		render(form(planOf('steps'), '/vault?receive=usdc'));
-		fireEvent.change(borrowField(), { target: { value: '1000' } });
-		expect(screen.getByText('Connect your wallet to read the pool price.')).toBeTruthy();
+		type('1', '1000');
+		expect(screen.getByText('998.50 USDC')).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Connect Wallet' })).toBeTruthy();
+		expect(screen.queryByRole('alert')).toBeNull();
+	});
+
+	it('says what the pool can pay before an amount is typed, and again beside a loan it cannot', () => {
+		world.connected = false;
+		world.poolHolds = 5_416_098_727n;
+		const depth = 'The pool holds 5,416 USDC right now, so no loan can pay out more than that in USDC.';
+		render(form(planOf('steps'), '/vault?receive=usdc'));
+		expect(screen.getByText(depth)).toBeTruthy();
+		world.quote.proceeds = 999_000_000n;
+		type('4', '1000');
+		expect(screen.queryByText(depth)).toBeNull();
+		world.quote.proceeds = 5_416_097_725n;
+		type('4', '10000');
+		expect(screen.getByText(depth)).toBeTruthy();
+		expect(screen.getByRole('alert').textContent).toMatch(/^The pool is too thin to sell 9,995\.00 GSUSD:.*Borrow less, or receive GSUSD and sell it in parts\.$/);
+	});
+
+	it('says nothing of the pool while GSUSD is what the borrower receives', () => {
+		world.poolHolds = 5_416_098_727n;
+		render(form());
+		expect(screen.queryByText(/The pool holds/)).toBeNull();
 	});
 
 	it('says the loan is open and nothing was sold when the run stops after the mint', () => {

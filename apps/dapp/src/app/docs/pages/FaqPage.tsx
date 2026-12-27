@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { getUsdcRoute, TARGET_CHAIN_ID } from '@goldstandard/constants';
 import { FAQ } from '../../content/site';
 import { Callout, Lead, Prose } from '../components/DocComponents';
 import { IS_MAINNET_BUILD } from '../../lib/network';
@@ -73,6 +74,13 @@ export default function FaqPage() {
         set a <code>minGoldOut</code> slippage bound. Liquidations carry a 5% penalty, paid by the
         liquidated vault, not by ordinary users. There is no deposit fee and no fee to repay.
       </p>
+      {getUsdcRoute(TARGET_CHAIN_ID)?.saleFeeRecipient && (
+        <p>
+          The app adds one fee of its own, outside the protocol&rsquo;s contracts: 0.05% in USDC when
+          you swap on the <Link to="/swap">Swap</Link> page or take a loan as USDC. It is shown
+          before you confirm.
+        </p>
+      )}
 
       <h3>What happens if the gold price falls?</h3>
       <p>

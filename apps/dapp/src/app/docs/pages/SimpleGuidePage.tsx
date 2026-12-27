@@ -5,6 +5,8 @@ import {
   GSUSD_POOL_URL,
   LIQUIDITY_FORM_PATH,
   LIQUIDITY_WIDGET_ENABLED,
+  TARGET_CHAIN_ID,
+  getUsdcRoute,
 } from '@goldstandard/constants';
 import {
   BAND_HIGH,
@@ -28,7 +30,12 @@ function Outside({ href, children }: { href: string; children: ReactNode }) {
  * Uniswap in words where a link is missing.
  */
 export default function SimpleGuidePage() {
-  const buyGsusd = GSUSD_BUY_URL ? (
+  // A build that swaps on its own page sends nobody to Uniswap for GSUSD.
+  const buyGsusd = getUsdcRoute(TARGET_CHAIN_ID) ? (
+    <>
+      the <Link to="/swap">Swap</Link> page
+    </>
+  ) : GSUSD_BUY_URL ? (
     <Outside href={GSUSD_BUY_URL}>this Uniswap page</Outside>
   ) : (
     'Uniswap'
@@ -57,7 +64,7 @@ export default function SimpleGuidePage() {
           title: 'There is no range to set',
           detail: (
             <>
-              Every position opened there covers one price band: one GSUSD
+              A position of both tokens covers one price band: one GSUSD
               between {BAND_LOW} and {BAND_HIGH}. Your tokens are used for
               swaps, and share in the fee, only while the price of GSUSD is
               inside that band.
@@ -71,7 +78,10 @@ export default function SimpleGuidePage() {
               Type an amount for one token and the form fills in the other. Your
               wallet then asks you to confirm up to three times: once to allow
               each token to be used, and once to add the liquidity. A wallet
-              that can send several steps together asks once.
+              that can send several steps together asks once. To skip buying
+              GSUSD, choose &ldquo;USDC only&rdquo; above the form: your USDC
+              then waits below the price and earns no trading fees until GSUSD
+              trades down to it.
             </>
           ),
         },

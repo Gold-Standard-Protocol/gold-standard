@@ -134,6 +134,31 @@ export function computeMintCapacity(
 	return { available, recommended, limitedBy };
 }
 
+export interface CollateralForMintInputs {
+	/** GSUSD to mint in an empty vault, 18 decimals. */
+	mint: bigint;
+	/** Minimum ratio, 1e6 fixed point (1_300_000 = 130%). */
+	minRatio: bigint;
+	/** Oracle price, 8 decimals. */
+	collateralPrice: bigint;
+	collateralDecimals: number;
+}
+
+/**
+ * The least collateral an empty vault needs before Max offers `mint`: the ratio at the oracle
+ * price with the reserve above on top, rounded up to a hundredth of a token. A figure a
+ * newcomer can type and have accepted, so it is never rounded down. Undefined without a price
+ * or a ratio. Pure so the maths can be pinned by tests.
+ */
+export function collateralForMint({ mint, minRatio, collateralPrice, collateralDecimals }: CollateralForMintInputs): bigint | undefined {
+	if (mint <= 0n || minRatio <= 0n || collateralPrice <= 0n) return undefined;
+	const numerator = mint * minRatio * PRICE_DECIMALS * 100_000n;
+	const denominator = PRECISION * collateralPrice * (100_000n - MAX_RATIO_RESERVE_PER_100K);
+	const hundredth = WAD / 100n;
+	const hundredths = (numerator + denominator * hundredth - 1n) / (denominator * hundredth);
+	return hundredths * 10n ** BigInt(collateralDecimals - 2);
+}
+
 /**
  * How much GSUSD can actually be minted right now.
  *

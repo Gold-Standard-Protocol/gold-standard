@@ -3,7 +3,7 @@ import { GSUSD_POOL_URL, LIQUIDITY_FORM_PATH, LIQUIDITY_WIDGET_ENABLED } from '@
 import type { PointsLeaderboardResponse, PointsProgram } from '@goldstandard/trpc';
 import { buttonVariants, cn } from '@goldstandard/ui';
 import { POINTS_COPY } from '../content/points';
-import { isHighestRate } from './earning';
+import { isHighestRate, waitingRateOf } from './earning';
 import { formatShare, formatUtc } from './formatPoints';
 import { LoadingBars, PointsCard, Sentence } from './PointsCard';
 import { hasStarted } from './schedule';
@@ -40,9 +40,11 @@ function Rate({ source, where, points, unit, lead = false, note }: { source: str
  */
 function Rates({ program, ended }: { program: PointsProgram; ended: boolean }) {
 	const liquidityRate = program.liquidityPointsPerDollarDay;
+	const waitingRate = waitingRateOf(program);
 	const perSecond =
 		liquidityRate === null ? (ended ? COPY.perSecondEnded : COPY.perSecond) : ended ? COPY.perSecondAllEnded : COPY.perSecondAll;
-	const highest = liquidityRate !== null && isHighestRate(liquidityRate, [program.poolPointsPerGsusdDay, program.borrowPointsPerGsusdDay]);
+	const highest = liquidityRate !== null && isHighestRate(liquidityRate, [program.poolPointsPerGsusdDay, program.borrowPointsPerGsusdDay, ...(waitingRate === undefined ? [] : [waitingRate])]);
+	const liquidityRule = waitingRate === undefined ? (ended ? COPY.liquidityRuleEnded : COPY.liquidityRule) : ended ? COPY.waitingRuleEnded : COPY.waitingRule;
 	return (
 		<div>
 			<dl className="divide-y divide-border border-y border-border" data-testid="schedule-rates">
@@ -58,11 +60,16 @@ function Rates({ program, ended }: { program: PointsProgram; ended: boolean }) {
 						/>
 					</div>
 				)}
+				{waitingRate !== undefined && (
+					<div data-testid="schedule-waiting-rate">
+						<Rate source={COPY.waitingSource} where={COPY.waitingWhere} points={waitingRate} unit={COPY.perDollarDay(waitingRate)} />
+					</div>
+				)}
 				<Rate source={COPY.poolSource} points={program.poolPointsPerGsusdDay} unit={COPY.perGsusdDay(program.poolPointsPerGsusdDay)} />
 				<Rate source={COPY.borrowSource} points={program.borrowPointsPerGsusdDay} unit={COPY.perGsusdDay(program.borrowPointsPerGsusdDay)} />
 			</dl>
 			<div className="mt-3 space-y-1.5 text-pretty text-xs leading-relaxed text-muted-foreground">
-				{liquidityRate !== null && <p>{ended ? COPY.liquidityRuleEnded : COPY.liquidityRule}</p>}
+				{liquidityRate !== null && <p>{liquidityRule}</p>}
 				<p>{perSecond}</p>
 			</div>
 			{liquidityRate !== null && !ended && <AddLiquidityLinks />}

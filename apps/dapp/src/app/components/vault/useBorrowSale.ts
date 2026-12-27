@@ -4,12 +4,13 @@ import {
 	saleCalls,
 	saleStanding,
 	useGsusdSellQuote,
+	usePoolPayBalance,
 	useSwapDeadline,
 	useUsdcRouteReads,
 	type PlannedCall,
 } from '@goldstandard/hooks';
 import type { GoldVaultChainId } from '@goldstandard/constants';
-import { saleProblem, saleWarning, type SaleFigures } from './depositAndBorrowWording';
+import { poolDepthSentence, saleProblem, saleWarning, type SaleFigures } from './depositAndBorrowWording';
 
 const NO_CALLS: readonly PlannedCall[] = [];
 
@@ -21,6 +22,8 @@ export interface BorrowSale {
 	figures: SaleFigures | undefined;
 	/** What the line under the choice says while there are no figures and nothing has failed. */
 	waiting: string | undefined;
+	/** What the pool holds to pay with, said before an amount is typed and beside one it cannot take. */
+	depth: string | undefined;
 	/** Why no sale is offered, and what to do instead. The plan is withheld while this is set. */
 	problem: string | undefined;
 	/** Said beside the figures when the pool is thin for the amount. */
@@ -50,6 +53,7 @@ export function useBorrowSale(chainId: GoldVaultChainId | undefined, sold: bigin
 	const symbol = reads.paySymbol ?? 'USDC';
 	const amount = selected && sold !== undefined && sold > 0n ? sold : undefined;
 	const quote = useGsusdSellQuote(chainId, amount);
+	const poolHolds = usePoolPayBalance(chainId, selected);
 	const deadline = useSwapDeadline();
 	const { proceeds, minProceeds, minPoolOut, protocolFee } = quote;
 
@@ -66,16 +70,11 @@ export function useBorrowSale(chainId: GoldVaultChainId | undefined, sold: bigin
 					sold: amount,
 					symbol,
 					notEnoughLiquidity: quote.notEnoughLiquidity,
-					quoteFailed: quote.isError,
+					quoteFailed: quote.isError || (reads.isError && !address),
 					readsFailed: reads.isError && !!address,
 					refused: standing === 'refused' ? figures : undefined,
 				});
-	const waiting =
-		amount === undefined || problem || figures
-			? undefined
-			: address
-				? 'Reading the pool price.'
-				: 'Connect your wallet to read the pool price.';
+	const waiting = amount === undefined || problem || figures ? undefined : 'Reading the pool price.';
 
 	const offered = !problem && figures !== undefined;
 	const calls = useMemo(() => {
@@ -87,6 +86,7 @@ export function useBorrowSale(chainId: GoldVaultChainId | undefined, sold: bigin
 		symbol,
 		figures: offered ? figures : undefined,
 		waiting,
+		depth: selected && poolHolds !== undefined && payDecimals !== undefined ? poolDepthSentence(poolHolds, payDecimals, symbol) : undefined,
 		problem,
 		warning: offered && standing === 'thin' && figures ? saleWarning(figures) : undefined,
 		calls,

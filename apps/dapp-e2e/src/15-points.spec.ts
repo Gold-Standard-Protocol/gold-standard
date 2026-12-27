@@ -103,13 +103,18 @@ test.describe.serial('points', () => {
 		await expectWalletConnected(page);
 		// The index runs once a minute and was dropped above, so the first answers can be
 		// "being recalculated"; the page must say so and never show a zero meanwhile.
+		// The API shares one leaderboard answer between callers for a few seconds and reads a
+		// wallet's own figures afresh, and the page asks again only once a minute: a reload
+		// that lands just after the index is stamped shows the wallet's total above a board
+		// that is still "being recalculated". The board is therefore awaited in the same loop.
+		const ownRow = page.locator('tr[data-own]');
 		await expect(async () => {
 			await page.reload();
 			expect(await shownTotal(page)).toBeGreaterThan(0);
+			await expect(ownRow).toHaveCount(1, { timeout: 10_000 });
 		}).toPass({ timeout: 4 * 60_000, intervals: [5_000] });
 
 		expect(await shownPerDay(page)).toBeGreaterThan(0);
-		const ownRow = page.locator('tr[data-own]');
 		await expect(ownRow).toHaveCount(1);
 		await expect(ownRow).toContainText('0x7099…79C8');
 		await expect(ownRow).toContainText('You');
@@ -210,7 +215,7 @@ test.describe.serial('points', () => {
 			await expect(page.getByTestId('record-file')).toContainText(sha256, { timeout: 3_000 });
 			const lines = body.toString('utf8').trimEnd().split('\n');
 			// The record stays what it was: unweighted figures, in address order, with no score.
-			expect(lines[0]).toBe('address,debtGsusdDays,poolGsusdDays,liquidityDollarDays,debtGsusd,poolGsusd,liquidityDollars,asOfBlock,asOfTimestamp');
+			expect(lines[0]).toBe('address,debtGsusdDays,poolGsusdDays,liquidityDollarDays,waitingDollarDays,debtGsusd,poolGsusd,liquidityDollars,waitingDollars,asOfBlock,asOfTimestamp');
 			const addresses = lines.slice(1).map((line) => line.split(',')[0]);
 			expect(addresses.length).toBeGreaterThan(0);
 			expect([...addresses].sort()).toEqual(addresses);

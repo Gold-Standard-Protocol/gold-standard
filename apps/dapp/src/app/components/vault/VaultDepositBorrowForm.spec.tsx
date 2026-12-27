@@ -25,6 +25,8 @@ const world = vi.hoisted(() => ({
 	perBlockCap: 0n,
 	check: { status: 'ok' } as { status: 'ok' } | { status: 'fails'; index: number; error: Error },
 	setSelectedToken: vi.fn(),
+	onlyPaxg: false,
+	buyUrl: undefined as string | undefined,
 }));
 
 vi.mock('wagmi', () => ({ useAccount: () => ({ address: world.connected ? ACCOUNT : undefined, isConnected: world.connected }) }));
@@ -37,6 +39,7 @@ vi.mock('../Guard', () => ({
 vi.mock('@goldstandard/constants', async (importOriginal) => ({
 	...(await importOriginal<typeof import('@goldstandard/constants')>()),
 	getGoldVaultContractConfig: () => ({ address: VAULT, abi: [] }),
+	collateralBuyUrl: () => world.buyUrl,
 }));
 
 vi.mock('@goldstandard/hooks', async (importOriginal) => {
@@ -59,7 +62,7 @@ vi.mock('@goldstandard/hooks', async (importOriginal) => {
 		}),
 		useVaultStateActions: () => ({ setSelectedToken: world.setSelectedToken }),
 		useAllGoldTokens: () => ({ data: tokens }),
-		useActiveCollateralTokens: () => tokens,
+		useActiveCollateralTokens: () => (world.onlyPaxg ? { [PAXG]: tokens[PAXG] } : tokens),
 		useTokenBalance: (held: Token | undefined) => ({ data: world.connected ? amount(held, world.balance) : undefined, isLoading: false }),
 		useTokenAllowance: ({ token: held }: { token?: Token }) => ({ data: world.connected ? amount(held, world.allowance) : undefined, isError: false }),
 		useOraclePrice: () => ({ isDeployed: true, price8: world.price8, isLive: true, refusal: world.refusal, quoted: true, isLoading: false, isError: false }),
@@ -134,8 +137,67 @@ describe('VaultDepositBorrowForm', () => {
 		world.debtCeiling = 1_000_000n * E18;
 		world.perBlockCap = 0n;
 		world.check = { status: 'ok' };
+		world.onlyPaxg = false;
+		world.buyUrl = undefined;
+		world.setSelectedToken.mockClear();
 		start.mockClear();
 		onDepositOnly.mockClear();
+	});
+
+	const minimum = () => screen.queryByText(/^The smallest loan is/);
+
+	it('picks the collateral itself when the vault accepts one, and offers no picker', () => {
+		world.onlyPaxg = true;
+		world.selected = undefined;
+		const { unmount } = render(form());
+		expect(world.setSelectedToken).toHaveBeenCalledWith(PAXG);
+		unmount();
+		world.selected = PAXG;
+		render(form());
+		expect(screen.queryByRole('button', { name: /Choose token/ })).toBeNull();
+		expect(document.querySelector('[data-token-pill]')?.closest('button')).toBeNull();
+		expect(depositField().disabled).toBe(false);
+	});
+
+	it('says what the smallest loan takes before anything is typed, until the deposit carries it', () => {
+		render(form());
+		// 1,000 at 130% with the margin Max leaves, at $4,000 an ounce: 0.3259, rounded up.
+		expect(minimum()?.textContent).toBe('The smallest loan is 1,000 GSUSD, which takes at least 0.33 PAXG. ');
+		expect(screen.getByText('Minimum 1,000 GSUSD')).toBeTruthy();
+		fireEvent.change(depositField(), { target: { value: '0.32' } });
+		expect(minimum()).toBeTruthy();
+		fireEvent.change(depositField(), { target: { value: '0.33' } });
+		expect(minimum()).toBeNull();
+		expect(screen.getByRole('button', { name: /^Max: 1,0\d\d GSUSD$/ })).toBeTruthy();
+	});
+
+	it('shows what the deposit is worth', () => {
+		render(form());
+		fireEvent.change(depositField(), { target: { value: '0.5' } });
+		expect(screen.getByText('$2,000.00')).toBeTruthy();
+	});
+
+	it('says one thing about an amount, not two', () => {
+		render(form());
+		type('0.3', '800');
+		expect(screen.getByText(/^This deposit is too small to borrow the 1,000 GSUSD minimum\./)).toBeTruthy();
+		expect(screen.queryByText(/A vault must owe at least/)).toBeNull();
+	});
+
+	it('shows a reader with no gold where to get it, and nobody else', () => {
+		world.buyUrl = 'https://app.uniswap.org/swap?x';
+		const link = () => screen.queryByRole('link', { name: 'Get PAXG on Uniswap, opens in a new tab' });
+		const { rerender } = render(form());
+		expect(link()).toBeNull();
+		world.balance = undefined;
+		rerender(form());
+		expect(link()).toBeNull();
+		world.balance = 0n;
+		rerender(form());
+		expect(link()?.getAttribute('href')).toBe(world.buyUrl);
+		world.connected = false;
+		rerender(form());
+		expect(link()?.getAttribute('rel')).toBe('noopener noreferrer');
 	});
 
 	it('asks a visitor with no wallet to connect, and to choose a token before an amount', () => {
@@ -185,14 +247,13 @@ describe('VaultDepositBorrowForm', () => {
 	it('refuses a loan below the minimum debt', () => {
 		render(form());
 		type('1', '500');
-		expect(screen.getByText('A vault must owe at least 1000 GSUSD')).toBeTruthy();
+		expect(screen.getByText('A vault must owe at least 1,000 GSUSD')).toBeTruthy();
 		expect(action().disabled).toBe(true);
 	});
 
 	it('refuses a loan that would leave the ratio below the minimum, and names the most the deposit carries', () => {
 		render(form());
 		type('1', '3500');
-		expect(screen.getByText('Ratio would drop below 130%')).toBeTruthy();
 		// 4,000 / 130% is 3,076.92; Max leaves 0.25% of that unused and rounds down.
 		expect(screen.getByText('The most you can borrow against this deposit now is 3,069 GSUSD. The limit is set by your collateral ratio.')).toBeTruthy();
 		expect(action().disabled).toBe(true);

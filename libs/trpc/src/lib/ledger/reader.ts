@@ -48,16 +48,17 @@ export type AccountResponse =
       asOfTimestamp: number;
       /**
        * Usage held over time, one figure per dimension and never a sum of them: GSUSD-days of
-       * vault debt, GSUSD-days of stability pool deposit and dollar-days of in-range
-       * liquidity, each with two fraction digits, rounded down. `liquidity` is zero while
-       * that dimension is off.
+       * vault debt, GSUSD-days of stability pool deposit, dollar-days of in-range
+       * liquidity and dollar-days of liquidity waiting below the price, each with two fraction
+       * digits, rounded down. The last two are zero while the liquidity dimension is off.
        */
-      usage: { debt: string; pool: string; liquidity: string };
+      usage: { debt: string; pool: string; liquidity: string; waiting: string };
       /**
        * Wei, as tracked by the index. `liquidity` is the value at the peg, in dollars with 18
-       * decimals, of the wallet's positions that are in range.
+       * decimals, of the wallet's positions that are in range, and `waiting` that of the ones that
+       * wait below the price.
        */
-      balances: { debt: string; poolDeposit: string; liquidity: string };
+      balances: { debt: string; poolDeposit: string; liquidity: string; waiting: string };
     };
 
 export interface ReaderDeps {
@@ -155,11 +156,13 @@ export const readAccount = async (
         debt: formatUnitDays(view?.debtRaw ?? 0n),
         pool: formatUnitDays(view?.poolRaw ?? 0n),
         liquidity: formatUnitDays(view?.liquidityRaw ?? 0n),
+        waiting: formatUnitDays(view?.waitingRaw ?? 0n),
       },
       balances: {
         debt: (view?.debt ?? 0n).toString(),
         poolDeposit: (view === undefined ? 0n : compounded(view, pool)).toString(),
         liquidity: (view?.liquidity ?? 0n).toString(),
+        waiting: (view?.waiting ?? 0n).toString(),
       },
     };
   } catch (error) {

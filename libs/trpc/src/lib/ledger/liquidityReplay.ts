@@ -1,6 +1,6 @@
 import { settle } from './account';
 import type { LiquidityEvent, PositionReading } from './events';
-import { activeValue, isInRange } from './liquidity';
+import { isInRange, isWaiting, ownedLiquidity } from './liquidity';
 import type { LiquidityLimits } from './liquidity';
 import { openAccount, pointsSettleOf } from './replayWorking';
 import type { ReplayLimits, Working } from './replayWorking';
@@ -8,6 +8,7 @@ import type { ReplayLimits, Working } from './replayWorking';
 interface LiquidityContext {
   working: Working;
   limits: ReplayLimits;
+  liquidity: LiquidityLimits;
   /** The time of the event's block; asked for only when an account changes. */
   time: () => number;
 }
@@ -20,7 +21,7 @@ interface LiquidityContext {
 const refreshOwner = (context: LiquidityContext, owner: string): void => {
   const { working, limits } = context;
   const t = context.time();
-  const active = activeValue(working.positions, owner, working.tick);
+  const { active, waiting } = ownedLiquidity(working.positions, owner, working.tick, context.liquidity.waiting);
   let account = working.accounts.get(owner);
   if (account === undefined) {
     const holds = [...working.positions.values()].some((position) => position.owner === owner);
@@ -29,11 +30,11 @@ const refreshOwner = (context: LiquidityContext, owner: string): void => {
     if (account === undefined) return;
   }
   const settled = settle(account, t, working.pool, limits.start, pointsSettleOf(limits, owner));
-  working.accounts.set(owner, { ...settled, liquidity: active });
+  working.accounts.set(owner, { ...settled, liquidity: active, waiting });
   working.dirty.add(owner);
 };
 
-/** A move of the pool's tick: only owners with a range the tick entered or left are touched. */
+/** A move of the pool's tick: only owners with a position that it takes into or out of a figure are touched. */
 const applyTick = (context: LiquidityContext, tick: number): void => {
   const { working } = context;
   const before = working.tick;
@@ -41,7 +42,10 @@ const applyTick = (context: LiquidityContext, tick: number): void => {
   if (before === tick) return;
   const owners = new Set<string>();
   for (const position of working.positions.values()) {
-    if (isInRange(before, position) !== isInRange(tick, position)) owners.add(position.owner);
+    const moved =
+      isInRange(before, position) !== isInRange(tick, position) ||
+      isWaiting(before, position, context.liquidity.waiting) !== isWaiting(tick, position, context.liquidity.waiting);
+    if (moved) owners.add(position.owner);
   }
   for (const owner of owners) refreshOwner(context, owner);
 };
@@ -60,11 +64,10 @@ const dropPosition = (working: Working, key: string): void => {
  */
 const applyPositionState = (
   context: LiquidityContext,
-  liquidity: LiquidityLimits,
   tokenId: bigint,
   reading: PositionReading | undefined
 ): void => {
-  const { working } = context;
+  const { working, liquidity } = context;
   const key = tokenId.toString();
   const previous = working.positions.get(key);
   const owner = reading?.owner.toLowerCase();
@@ -104,7 +107,7 @@ export const applyLiquidityEvent = (
   limits: ReplayLimits
 ): void => {
   if (limits.liquidity === undefined) return;
-  const context: LiquidityContext = { working, limits, time };
+  const context: LiquidityContext = { working, limits, liquidity: limits.liquidity, time };
   if (event.kind === 'poolTick') applyTick(context, event.tick);
-  else if (event.kind === 'positionState') applyPositionState(context, limits.liquidity, event.tokenId, event.reading);
+  else if (event.kind === 'positionState') applyPositionState(context, event.tokenId, event.reading);
 };

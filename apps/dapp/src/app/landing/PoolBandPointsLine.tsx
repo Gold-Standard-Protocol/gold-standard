@@ -1,5 +1,5 @@
 import { POOL_BAND } from '../content/site';
-import { isHighestRate } from '../points/earning';
+import { isHighestRate, waitingRateOf } from '../points/earning';
 import { useLeaderboard } from '../points/usePoints';
 
 /**
@@ -13,7 +13,8 @@ export function PoolBandPointsLine() {
   if (!data || data.status === 'disabled' || data.ended) return null;
   const { liquidityPointsPerDollarDay: rate, poolPointsPerGsusdDay, borrowPointsPerGsusdDay } = data.program;
   if (rate === null) return null;
-  const highest = isHighestRate(rate, [poolPointsPerGsusdDay, borrowPointsPerGsusdDay]);
+  const waiting = waitingRateOf(data.program);
+  const highest = isHighestRate(rate, [poolPointsPerGsusdDay, borrowPointsPerGsusdDay, ...(waiting === undefined ? [] : [waiting])]);
   return (
     <p className="mt-3 max-w-xl text-pretty leading-relaxed text-background/80" data-testid="pool-band-points">
       {POOL_BAND.pointsLine(rate, highest)}

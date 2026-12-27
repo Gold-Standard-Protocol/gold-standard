@@ -31,10 +31,11 @@ describe('ScheduleCard', () => {
 		expect(screen.queryByTestId('schedule-add-liquidity')).toBeNull();
 	});
 
-	it('states the liquidity rate and its two rules as a third source while the source is on', () => {
+	it('states the two liquidity rates and what counts for each while the source is on', () => {
 		view(answered<PointsLeaderboardResponse>(okLeaderboard({ program: LIQUIDITY_PROGRAM })));
 		expect(rates()).toEqual([
-			'Liquidity in rangeGSUSD pool on Uniswap v3The highest rate of the three.5points per dollar per day',
+			'Liquidity in rangeGSUSD pool on Uniswap v3The highest rate.5points per dollar per day',
+			'USDC waiting below the priceThe same pool, with USDC alone3points per dollar per day',
 			'Stability pool deposits2points per GSUSD per day',
 			'Vault debt1point per GSUSD per day',
 		]);
@@ -42,10 +43,20 @@ describe('ScheduleCard', () => {
 		expect(screen.getByTestId('schedule-liquidity-rate').querySelectorAll('.text-primary')).toHaveLength(1);
 		expect(screen.getByTestId('schedule-rates').querySelectorAll('.text-primary')).toHaveLength(1);
 		expect(
+			screen.getByText(
+				'A position counts at the value it holds when GSUSD trades at one dollar. Outside its range it earns nothing, with one exception: USDC alone, waiting close below the price, earns the rate shown for it.'
+			)
+		).toBeTruthy();
+		expect(screen.getByText('All are counted by the second.')).toBeTruthy();
+		expect(screen.queryByText('Both are counted by the second.')).toBeNull();
+	});
+
+	it('says nothing of waiting USDC to a reader of an API that does not score it', () => {
+		view(answered<PointsLeaderboardResponse>(okLeaderboard({ program: { ...LIQUIDITY_PROGRAM, waitingPointsPerDollarDay: null } })));
+		expect(screen.queryByTestId('schedule-waiting-rate')).toBeNull();
+		expect(
 			screen.getByText('A position counts at the value it holds when GSUSD trades at one dollar, and earns nothing while the pool price is outside its range.')
 		).toBeTruthy();
-		expect(screen.getByText('All three are counted by the second.')).toBeTruthy();
-		expect(screen.queryByText('Both are counted by the second.')).toBeNull();
 	});
 
 	it('states the liquidity rate in the past tense once the program has ended, with the number the API sent', () => {
@@ -54,9 +65,11 @@ describe('ScheduleCard', () => {
 		// One point is not above the two of the stability pool, so nothing calls it the highest.
 		expect(screen.getByTestId('schedule-liquidity-rate').textContent).toBe('Liquidity in rangeGSUSD pool on Uniswap v31point per dollar per day');
 		expect(
-			screen.getByText('A position counted at the value it holds when GSUSD trades at one dollar, and earned nothing while the pool price was outside its range.')
+			screen.getByText(
+				'A position counted at the value it holds when GSUSD trades at one dollar. Outside its range it earned nothing, with one exception: USDC alone, waiting close below the price, earned the rate shown for it.'
+			)
 		).toBeTruthy();
-		expect(screen.getByText('All three were counted by the second.')).toBeTruthy();
+		expect(screen.getByText('All were counted by the second.')).toBeTruthy();
 		// Nothing accrues any more, so there is nothing to add.
 		expect(screen.queryByTestId('schedule-add-liquidity')).toBeNull();
 	});

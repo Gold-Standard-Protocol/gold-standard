@@ -1,6 +1,7 @@
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { Section, SectionHeader } from '../components/marketing/Section';
 import { Reveal } from '../components/Reveal';
+import { getUsdcRoute, TARGET_CHAIN_ID } from '@goldstandard/constants';
 import { landingFaq, type FaqItem } from '../content/site';
 import { useBorrowRate } from '../lib/useBorrowRate';
 
@@ -30,7 +31,7 @@ export function Faq() {
       <div className="container">
         <SectionHeader title="Questions" />
         <Reveal className="mt-10 max-w-3xl border-t border-border">
-          {landingFaq(rate.text).map((item) => (
+          {landingFaq(rate.text, Boolean(getUsdcRoute(TARGET_CHAIN_ID)?.saleFeeRecipient)).map((item) => (
             <FaqEntry key={item.question} item={item} />
           ))}
         </Reveal>

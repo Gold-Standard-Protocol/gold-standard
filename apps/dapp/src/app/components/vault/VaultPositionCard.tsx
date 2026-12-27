@@ -206,28 +206,16 @@ function PositionCard() {
 	if (!position.hasPosition || !pos) {
 		return (
 			<Card>
-				{/* sm:py-10 as well: the card's own sm:pt-0 would otherwise put the badge against the top edge. */}
-				<CardContent className="flex flex-col items-center gap-3 py-10 text-center sm:py-10">
-					<div className="grid h-12 w-12 place-items-center rounded-full border border-gold-200 bg-gold-50 text-primary">
-						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-							<path
-								d="M12 3 4 7v5c0 4.5 3.2 7.5 8 9 4.8-1.5 8-4.5 8-9V7l-8-4Z"
-								stroke="currentColor"
-								strokeWidth="1.6"
-								strokeLinejoin="round"
-							/>
-						</svg>
-					</div>
-					<div>
-						<h2 className="font-serif text-lg font-semibold text-foreground">
-							No active vault
-						</h2>
-						<p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground text-pretty">
-							{acceptedSymbols
-								? `Deposit gold collateral (${acceptedSymbols}) below to open a position and mint GSUSD.`
-								: 'Deposit gold collateral below to open a position and mint GSUSD.'}
-						</p>
-					</div>
+				{/* sm:p-5 as well: the card's own sm:pt-0 would otherwise put the title against the top edge. */}
+				<CardContent className="p-5 sm:p-5">
+					<h2 className="font-serif text-lg font-semibold text-foreground">
+						No active vault
+					</h2>
+					<p className="mt-1 text-sm text-muted-foreground text-pretty">
+						{acceptedSymbols
+							? `This wallet has no vault yet. A deposit of ${acceptedSymbols} opens one.`
+							: 'This wallet has no vault yet. A deposit of gold opens one.'}
+					</p>
 				</CardContent>
 			</Card>
 		);

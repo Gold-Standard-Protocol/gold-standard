@@ -60,3 +60,13 @@ export const uniswapQuoterV2Abi = [
 		type: 'function',
 	},
 ] as const;
+
+/**
+ * The same two functions declared as reads. The quoter is written to be called and never
+ * sent: it swaps, reads the outcome and undoes it. wagmi's simulation hook runs only with a
+ * wallet connected, so a price shown to a visitor who has none is asked for as a read.
+ */
+export const uniswapQuoterV2ReadAbi = [
+	{ ...uniswapQuoterV2Abi[0], stateMutability: 'view' },
+	{ ...uniswapQuoterV2Abi[1], stateMutability: 'view' },
+] as const;

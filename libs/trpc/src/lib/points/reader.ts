@@ -15,6 +15,7 @@ import {
   POOL_POINTS_PER_GSUSD_DAY,
   REFERRED_BONUS_BPS,
   REFERRER_SHARE_BPS,
+  WAITING_POINTS_PER_DOLLAR_DAY,
 } from './programConfig';
 import { breakdown } from './totals';
 
@@ -30,6 +31,8 @@ export interface PointsProgram {
    * liquidity dimension is off: the page then shows nothing about it.
    */
   liquidityPointsPerDollarDay: string | null;
+  /** Points per dollar per day of liquidity waiting below the price. Null while the liquidity dimension is off. */
+  waitingPointsPerDollarDay: string | null;
   referrerShareBps: number;
   referredBonusBps: number;
 }
@@ -62,20 +65,22 @@ export type AccountResponse =
       final: boolean;
       asOfBlock: string;
       asOfTimestamp: number;
-      /** `liquidity` is zero while the liquidity dimension is off. */
+      /** `liquidity` and `waiting` are zero while the liquidity dimension is off. */
       points: {
         borrow: string;
         pool: string;
         liquidity: string;
+        waiting: string;
         referralBonus: string;
         referralIncome: string;
         total: string;
       };
       /**
        * Wei, as tracked by the index. `liquidity` is the value at the peg, in dollars with 18
-       * decimals, of the wallet's positions that are in range.
+       * decimals, of the wallet's positions that are in range, and `waiting` that of the ones that
+       * wait below the price.
        */
-      balances: { debt: string; poolDeposit: string; liquidity: string };
+      balances: { debt: string; poolDeposit: string; liquidity: string; waiting: string };
       referral: { referrer: string | null; boundAt: number | null; referredWallets: number };
     };
 
@@ -90,6 +95,7 @@ export const describeProgram = (config: LedgerConfig): PointsProgram => ({
   borrowPointsPerGsusdDay: BORROW_POINTS_PER_GSUSD_DAY.toString(),
   poolPointsPerGsusdDay: POOL_POINTS_PER_GSUSD_DAY.toString(),
   liquidityPointsPerDollarDay: config.liquidity === undefined ? null : LIQUIDITY_POINTS_PER_DOLLAR_DAY.toString(),
+  waitingPointsPerDollarDay: config.liquidity === undefined ? null : WAITING_POINTS_PER_DOLLAR_DAY.toString(),
   referrerShareBps: Number(REFERRER_SHARE_BPS),
   referredBonusBps: Number(REFERRED_BONUS_BPS),
 });
@@ -180,20 +186,28 @@ export const readAccount = async (
             end: deps.config.pointsEndTimestamp,
           });
     const points = breakdown(view?.points, income ?? undefined);
-    // The five figures add up to the total as shown; each is at most a hundredth above its own floor.
-    const shown = formatParts([points.borrowRaw, points.poolRaw, points.liquidityRaw, points.bonusRaw, points.referralRaw]);
-    const [borrow, poolPoints, liquidity, referralBonus, referralIncome] = shown.parts;
+    // The six figures add up to the total as shown; each is at most a hundredth above its own floor.
+    const shown = formatParts([
+      points.borrowRaw,
+      points.poolRaw,
+      points.liquidityRaw,
+      points.waitingRaw,
+      points.bonusRaw,
+      points.referralRaw,
+    ]);
+    const [borrow, poolPoints, liquidity, waiting, referralBonus, referralIncome] = shown.parts;
     return {
       status: 'ok',
       address: getAddress(address),
       final: false,
       asOfBlock: usable.cursor,
       asOfTimestamp: usable.meta.asOfTimestamp,
-      points: { borrow, pool: poolPoints, liquidity, referralBonus, referralIncome, total: shown.total },
+      points: { borrow, pool: poolPoints, liquidity, waiting, referralBonus, referralIncome, total: shown.total },
       balances: {
         debt: (view?.debt ?? 0n).toString(),
         poolDeposit: (view === undefined ? 0n : compounded(view, pool)).toString(),
         liquidity: (view?.liquidity ?? 0n).toString(),
+        waiting: (view?.waiting ?? 0n).toString(),
       },
       referral: {
         referrer: binding === null ? null : getAddress(binding.referrer),

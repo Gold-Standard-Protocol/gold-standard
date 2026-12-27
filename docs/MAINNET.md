@@ -719,7 +719,7 @@ One optional line in the dapp block turns on the "Buy GSUSD on Uniswap" link on 
 `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48` (mainnet USDC). Set it only once that pool holds
 liquidity; without it the page shows no link. It is a link to Uniswap's own site and has
 nothing to do with the market tab (`VITE_UNISWAP_ROUTER` and `VITE_UNISWAP_QUOTER`), which
-stays off.
+stays off. A build with the USDC route below swaps GSUSD on the page itself and shows no link.
 
 **If governance changes the borrowing rate.** The page reads the rate from the chain wherever
 it can: the hero, the price tape, the three steps, the questions and the closing line follow
@@ -749,15 +749,22 @@ which adds `VITE_GSUSD_MARKET_TOKEN` (mainnet USDC), `VITE_USDC_ROUTE_ROUTER` an
 - **It is separate from the market tab.** It needs only the GSUSD/USDC pool, which exists; the
   market tab stays off. The build refuses a router or a quoter set without the other two
   addresses.
-- **The dapp buys GSUSD on this route, and sells it in one place.** The purchase touches no
-  vault and no reserve. The same four lines also switch on a "Receive USDC" choice on the
-  combined deposit and borrow form: the GSUSD that mint delivers is sold on the pool in the
-  same plan, with a floor 0.5% under the quote. The form warns from 1% under one USDC per
-  GSUSD and offers no sale above 2%. No screen sells GSUSD a wallet already held.
-- **The protocol's share of a sale.** With `VITE_USDC_ROUTE_FEE_RECIPIENT` set to an address,
-  every such sale sends 0.05% of what the pool pays to that address in the same call, through
-  the router's own `sweepTokenWithFee`, and the review dialog shows the amount; the figures the page
-  shows are after it. Unset, a sale takes nothing. A purchase of GSUSD never pays it. The
+- **The dapp buys and sells GSUSD on this route.** Neither touches a vault or the reserve. The
+  same four lines also switch on two more things. The combined deposit and borrow form gains a
+  "Receive USDC" choice: the GSUSD that mint delivers is sold on the pool in the same plan. It
+  states what the pool holds in USDC, which is the ceiling on any such loan. The swap page opens
+  with "Buy GSUSD" and "Sell GSUSD" for USDC, above the gold swap. Every
+  sale and swap takes a floor 0.5% under the quote. A loan's sale warns from 1% under one USDC
+  per GSUSD and is not offered past 2%. The swap page warns and stops at the same two figures,
+  measured against the pool's own price: an order too large for the pool is refused, and a
+  holder can still sell when GSUSD trades away from one dollar. Prices show without a wallet.
+- **The protocol's share.** With `VITE_USDC_ROUTE_FEE_RECIPIENT` set to an address,
+  a loan's sale and every swap on the swap page send 0.05% in USDC to that address in the same
+  call, and the page shows the amount before anything is signed; every other figure it shows is
+  after it. A sale's share is taken from what the pool pays, through the router's own
+  `sweepTokenWithFee`. A purchase's share is taken from what the user pays: the router pulls it
+  from the wallet and sweeps it on (`pull`, then `sweepToken`) and swaps the rest. Unset, neither
+  takes anything. The purchase that tops a wallet up to close its vault never pays it. The
   address receives USDC directly, so it must be one that can move USDC: the build checks only
   that it is a well-formed address.
 - **Depth decides the price.** The purchase is for an exact amount of GSUSD with a ceiling
@@ -787,13 +794,20 @@ the dapp. `LP_WIDGET=1` and `USDC_ROUTE=1` may be set together. What to know bef
   swaps. The build refuses a malformed position manager, one that repeats another contract's
   address, and one set without `VITE_GSUSD_MARKET_TOKEN`. Without the widget the Earn page keeps
   its link to the pool on Uniswap exactly as before.
-- **One price band.** Every position opened on the page covers one GSUSD between 0.995 and
+- **One price band.** A position of both tokens covers one GSUSD between 0.995 and
   1.005 USDC: the Stability Reserve's floor at its minimum 0.5% spread, mirrored above one
   dollar. The two prices are `LIQUIDITY_BAND_LOWER` and `LIQUIDITY_BAND_UPPER` in
   `libs/constants/src/lib/liquidity.ts`. They are turned into ticks for the pool's own token
   order, decimals and tick spacing, all read from the chain, and rounded outward: on mainnet,
   where GSUSD is token0 and the spacing is 10, ticks -276380 to -276270, which is 0.9944 to
   1.0054 USDC per GSUSD.
+- **USDC alone, below the price.** The form's second choice, "USDC only", opens a position of
+  USDC with no GSUSD in it. Its range is the part of the same band under the pool price, less a
+  gap of two ticks (`PAIR_ONLY_GAP_TICKS` in `libs/hooks/src/lib/liquidity/pairOnly.ts`), so on
+  mainnet at one dollar it runs from 0.9944 to 0.9994. It adds to the side of the pool that a
+  loan taken in USDC draws on. It earns no fees until GSUSD trades inside it, and the form says so
+  first. The points program scores it while it waits (`POINTS.md` section 1). A price that falls into the range before the deposit confirms makes
+  the pool refuse it: nothing is added and nothing but gas is lost.
 - **Both tokens, and only inside the band.** The user types one amount and the page computes the
   other from the pool's price. While the pool price is outside the band the form says so and
   offers nothing: a position opened then would hold one token and earn nothing.
@@ -1450,8 +1464,8 @@ before any liquidation goes through the pool.
 - The footer on `https://goldstandardfinance.eth.limo` and on `goldstandard.finance` shows the same commit,
   and that commit is the head of the public repository.
 - The two origins serve byte-identical pages: `curl -s <url>/index.html | sha256sum` on each.
-- The header says mainnet, the vault page reads "No active vault", the token picker lists
-  PAXG and the liquidations page is empty. The browser console shows no CORS errors on
+- The header says mainnet, the vault page opens on the deposit and borrow form with PAXG already
+  chosen, and the liquidations page is empty. The browser console shows no CORS errors on
   either origin, `https://goldstandardfinance.eth.limo` and `https://goldstandard.finance`: the API allows
   exact matches only.
 - `/vault` and `/docs/faq` open directly and survive a refresh on both origins (section 4.4).

@@ -70,6 +70,37 @@ const RESERVE_ONLY: SwapPageCopy = {
 	],
 };
 
+/**
+ * The page's opening in a build that carries the GSUSD/USDC route: GSUSD for USDC first, the
+ * swap most readers come for. The gold swap and its own words follow under a second heading.
+ */
+export const GSUSD_MARKET_COPY = {
+	title: 'Swap GSUSD',
+	lead: 'Buy GSUSD with USDC, or sell it for USDC, on Uniswap.',
+	/** Added to the lead in a build that has the reserve. */
+	reserveBelow: 'Further down, the protocol’s own reserve pays gold for GSUSD.',
+	side: 'Buy or sell',
+	buy: 'Buy GSUSD',
+	sell: 'Sell GSUSD',
+	pay: 'You pay',
+	receive: 'You receive',
+	price: 'Price',
+	least: 'At least',
+	enterAmount: 'Enter an amount',
+	reading: 'Reading the pool price',
+	/** Beside a sentence that already says why there is no figure. */
+	none: 'n/a',
+	fee: 'Protocol fee',
+	venue: (poolFee: string, protocolFee: string | undefined) =>
+		`The swap runs in the GSUSD pool on Uniswap. The price includes the pool’s ${poolFee} fee${protocolFee ? ` and the protocol’s ${protocolFee}` : '. The protocol takes nothing'}.`,
+	quoteFailed: 'The pool price could not be read. Check your connection; it is asked for again every few seconds.',
+	walletUnread: 'Your balances could not be read. Check your connection and try again.',
+	cannotFill: (paid: string) => `The pool cannot take ${paid} right now. Try a smaller amount.`,
+	tooThin: (paid: string, cost: string) => `The pool is too thin for ${paid}: its size alone would cost you about ${cost}. The page stops at 2%. Try a smaller amount.`,
+	thin: (cost: string) => `The pool is thin for this amount: its size costs you about ${cost}. A smaller amount costs less.`,
+	offPeg: (price: string) => `GSUSD is away from one dollar in this pool: it trades at ${price}.`,
+} as const;
+
 /** The page's words for a build with a market venue, or with the reserve alone. */
 export const swapPageCopy = (hasMarket: boolean): SwapPageCopy => (hasMarket ? WITH_MARKET : RESERVE_ONLY);
 

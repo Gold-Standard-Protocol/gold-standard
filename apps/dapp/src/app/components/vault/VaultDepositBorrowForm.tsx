@@ -8,7 +8,7 @@ import {
 	type CallPlan,
 	type PlannedCall,
 } from '@goldstandard/hooks';
-import { getUsdcRoute, type GoldVaultChainId } from '@goldstandard/constants';
+import { collateralBuyUrl, getUsdcRoute, type GoldVaultChainId } from '@goldstandard/constants';
 import { Token } from '@goldstandard/models';
 import { formatFeeBps, withinDecimals } from '@goldstandard/utils';
 import * as Guard from '../Guard';
@@ -20,10 +20,12 @@ import { TokenSelectionDialog } from '../TokenSelectionDialog';
 import { formatTokenAmount, toInputAmount } from '../../lib/format';
 import { AmountReason } from './AmountReason';
 import { depositAndBorrowSummary, proceedsFigure, salePriceFigure } from './depositAndBorrowWording';
+import { FirstDepositNote } from './FirstDepositNote';
 import { PositionSummary } from './PositionSummary';
 import { ReceiveChoice } from './ReceiveChoice';
 import { useBorrowSale, type BorrowSale } from './useBorrowSale';
 import { useDepositAndBorrow, type DepositAndBorrow } from './useDepositAndBorrow';
+import { useOnlyCollateral } from './useOnlyCollateral';
 import { MINT_DECIMALS } from './useVaultAmount';
 
 interface VaultDepositBorrowFormProps {
@@ -88,6 +90,9 @@ const Fields: FC<FieldsProps> = ({ plan, onDepositOnly, flow, depositTyped, borr
 	const { setSelectedToken } = useVaultStateActions();
 	const { chainId, token, simulation, mintFee, borrowMax } = flow;
 	const activeTokens = useActiveCollateralTokens(chainId as GoldVaultChainId);
+	const onlyOne = useOnlyCollateral(activeTokens);
+	// Offered to a reader with nothing to deposit; a balance still being read is not one.
+	const buyUrl = token && (flow.balance === 0n || !flow.connected) ? collateralBuyUrl(token.address) : undefined;
 	// With USDC chosen the plan is the loan and then the sale, or nothing: a loan whose sale
 	// cannot be offered is never sent as if GSUSD had been chosen.
 	const sale = receive?.usdc ? receive.sale : undefined;
@@ -157,8 +162,23 @@ const Fields: FC<FieldsProps> = ({ plan, onDepositOnly, flow, depositTyped, borr
 				onChangeAmount={setDepositTyped}
 				onMax={handleDepositMax}
 				selectedToken={token}
+				disableTokenSelection={onlyOne}
 				showMax={true}
+				usdValue={flow.depositUsd}
 				reason={flow.deposit.reason}
+				note={
+					token && (
+						<FirstDepositNote
+							symbol={token.symbol ?? 'gold'}
+							decimals={token.decimals}
+							// An amount that is refused already says why; the minimum would only be a second line about it.
+							least={flow.deposit.reason ? undefined : flow.leastDeposit}
+							deposit={flow.deposit.value}
+							minDebtLabel={flow.minDebtLabel}
+							buyUrl={buyUrl}
+						/>
+					)
+				}
 			/>
 
 			<div className="rounded-lg border border-input bg-muted/40 p-3.5 transition-colors focus-within:border-ring/60">
@@ -176,7 +196,7 @@ const Fields: FC<FieldsProps> = ({ plan, onDepositOnly, flow, depositTyped, borr
 							<span className="nums whitespace-nowrap">Max: {borrowMax.toLocaleString('en-US')} GSUSD</span>
 						</Button>
 					) : (
-						<span className="text-xs text-muted-foreground">Whole dollars only</span>
+						<span className="nums text-xs text-muted-foreground">Minimum {flow.minDebtLabel}</span>
 					)}
 				</div>
 				<div className="flex items-center justify-between gap-3">
@@ -211,7 +231,15 @@ const Fields: FC<FieldsProps> = ({ plan, onDepositOnly, flow, depositTyped, borr
 							<span className="nums text-foreground">{salePriceFigure(sale.figures)}</span>.
 						</p>
 					)}
-					{sale?.waiting && <p className="text-xs leading-relaxed text-muted-foreground">{sale.waiting}</p>}
+					{/* With a wallet the reason stands by the button; without one the guard has only Connect there. */}
+					{sale?.problem && !flow.connected && (
+						<p role="alert" className="text-xs leading-relaxed text-destructive">
+							{sale.problem}
+						</p>
+					)}
+					{sale && !sale.figures && (sale.waiting ?? sale.depth) && (
+						<p className="text-xs leading-relaxed text-muted-foreground">{sale.waiting ?? sale.depth}</p>
+					)}
 					{sale?.warning && (
 						<p className="rounded-lg border border-warning/20 bg-warning-soft px-3 py-2 text-xs leading-relaxed text-warning">{sale.warning}</p>
 					)}
@@ -228,7 +256,8 @@ const Fields: FC<FieldsProps> = ({ plan, onDepositOnly, flow, depositTyped, borr
 					currentDebt={flow.currentDebt}
 					newDebt={simulation.newDebt}
 					isValid={simulation.isValid}
-					errorMessage={simulation.errorMessage}
+					// Said once: the field above already names what is wrong with the amount.
+					errorMessage={flow.borrow.reason ? undefined : simulation.errorMessage}
 				/>
 			)}
 

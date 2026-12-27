@@ -10,8 +10,8 @@ import type { PoolState } from './poolMirror';
 import type { LedgerStore } from './store';
 
 /**
- * The whole ledger: every address the index holds a record for, with its three figures and
- * its three balances as of one block. This is the record that is published
+ * The whole ledger: every address the index holds a record for, with its figures and its
+ * balances as of one block. This is the record that is published
  * (docs/USAGE_LEDGER.md section 7). The figures are computed exactly as the API computes
  * them, from the same stored records. Rows are in address order: the ledger ranks nobody.
  */
@@ -25,10 +25,13 @@ export interface LedgerRow {
   poolGsusdDays: string;
   /** In-range liquidity provided over time, dollar-days at the peg. Zero while that dimension is off. */
   liquidityDollarDays: string;
-  /** The balances the three figures were growing by at the as-of block. */
+  /** Liquidity waiting below the price over time, dollar-days at the peg. Zero while that dimension is off. */
+  waitingDollarDays: string;
+  /** The balances the figures were growing by at the as-of block. */
   debtGsusd: string;
   poolGsusd: string;
   liquidityDollars: string;
+  waitingDollars: string;
 }
 
 export interface LedgerExport {
@@ -107,9 +110,11 @@ export const rowOf = (address: string, account: LedgerAccount, context: RowConte
     debtGsusdDays: formatUnitDays(view.debtRaw, EXPORT_DIGITS),
     poolGsusdDays: formatUnitDays(view.poolRaw, EXPORT_DIGITS),
     liquidityDollarDays: formatUnitDays(view.liquidityRaw, EXPORT_DIGITS),
+    waitingDollarDays: formatUnitDays(view.waitingRaw, EXPORT_DIGITS),
     debtGsusd: formatUnits18(view.debt),
     poolGsusd: formatUnits18(compounded(view, context.pool)),
     liquidityDollars: formatUnits18(view.liquidity),
+    waitingDollars: formatUnits18(view.waiting),
   };
 };
 
@@ -118,9 +123,11 @@ const ROW_COLUMNS = [
   'debtGsusdDays',
   'poolGsusdDays',
   'liquidityDollarDays',
+  'waitingDollarDays',
   'debtGsusd',
   'poolGsusd',
   'liquidityDollars',
+  'waitingDollars',
 ] as const;
 
 /** The first line of the CSV, with its line end. */

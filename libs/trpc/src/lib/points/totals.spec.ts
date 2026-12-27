@@ -18,26 +18,27 @@ const snapshot = (accounts: Map<string, LedgerAccount>, bindings = new Map<strin
 
 describe('breakdown', () => {
   it('floors the 5% bonus and the 10% referrer share', () => {
-    const result = breakdown({ borrowRaw: 100n, poolRaw: 50n, liquidityRaw: 0n, boundRaw: 39n }, { raw: 19n, n: 1 });
+    const result = breakdown({ borrowRaw: 100n, poolRaw: 50n, liquidityRaw: 0n, waitingRaw: 0n, boundRaw: 39n }, { raw: 19n, n: 1 });
     expect(result.bonusRaw).toBe(1n); // floor(39 * 500 / 10000) = floor(1.95)
     expect(result.referralRaw).toBe(1n); // floor(19 * 1000 / 10000) = floor(1.9)
     expect(result.totalRaw).toBe(152n);
   });
 
   it('counts liquidity points as a line of their own and in the total', () => {
-    const result = breakdown({ borrowRaw: 100n, poolRaw: 50n, liquidityRaw: 700n, boundRaw: 0n }, undefined);
+    const result = breakdown({ borrowRaw: 100n, poolRaw: 50n, liquidityRaw: 700n, waitingRaw: 30n, boundRaw: 0n }, undefined);
     expect(result.liquidityRaw).toBe(700n);
-    expect(result.totalRaw).toBe(850n);
+    expect(result.waitingRaw).toBe(30n);
+    expect(result.totalRaw).toBe(880n);
   });
 
   it('is exact where the division is', () => {
-    const result = breakdown({ borrowRaw: 0n, poolRaw: 0n, liquidityRaw: 0n, boundRaw: 10_000n }, { raw: 10_000n, n: 3 });
+    const result = breakdown({ borrowRaw: 0n, poolRaw: 0n, liquidityRaw: 0n, waitingRaw: 0n, boundRaw: 10_000n }, { raw: 10_000n, n: 3 });
     expect(result.bonusRaw).toBe(500n);
     expect(result.referralRaw).toBe(1_000n);
   });
 
   it('is all zeros for a wallet with no record and no income', () => {
-    expect(breakdown(undefined, undefined)).toEqual({ borrowRaw: 0n, poolRaw: 0n, liquidityRaw: 0n, bonusRaw: 0n, referralRaw: 0n, totalRaw: 0n });
+    expect(breakdown(undefined, undefined)).toEqual({ borrowRaw: 0n, poolRaw: 0n, liquidityRaw: 0n, waitingRaw: 0n, bonusRaw: 0n, referralRaw: 0n, totalRaw: 0n });
   });
 });
 

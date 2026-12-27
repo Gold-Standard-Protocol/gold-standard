@@ -10,7 +10,7 @@ import { TEST_DOLLAR, TEST_GSUSD, TEST_LIQUIDITY, TEST_PARITY_TICK, TEST_POSITIO
 const ALICE = '0x00000000000000000000000000000000000000A1';
 const BOB = '0x00000000000000000000000000000000000000b2';
 const OTHER_TOKEN = '0x00000000000000000000000000000000000000dD';
-const source: LiquiditySource = { ...TEST_LIQUIDITY, token0: TEST_GSUSD, token1: TEST_DOLLAR, fee: 500, decimals0: 18, decimals1: 6 };
+const source: LiquiditySource = { ...TEST_LIQUIDITY, token0: TEST_GSUSD, token1: TEST_DOLLAR, fee: 500, decimals0: 18, decimals1: 6, gsusdIsToken0: true };
 const LOWER = TEST_PARITY_TICK - 10;
 const UPPER = TEST_PARITY_TICK + 10;
 /** About 1,000 dollars at the peg in a twenty tick range. */

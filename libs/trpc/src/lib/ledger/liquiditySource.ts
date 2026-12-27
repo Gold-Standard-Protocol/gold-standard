@@ -44,5 +44,6 @@ export const resolveLiquiditySource = (config: LiquidityConfig, facts: Liquidity
     fee: facts.fee,
     decimals0: facts.decimals0,
     decimals1: facts.decimals1,
+    gsusdIsToken0: same(facts.token0, facts.stablecoin),
   };
 };

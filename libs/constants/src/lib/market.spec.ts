@@ -1,4 +1,4 @@
-import { gsusdBuyUrl, gsusdPoolUrl } from './market';
+import { gsusdBuyUrl, gsusdPoolUrl, uniswapSwapUrl } from './market';
 
 const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48';
 const GSUSD = '0x24C3597eF975bdB565fd146f61438Ef14e15601D';
@@ -20,6 +20,21 @@ describe('gsusdBuyUrl', () => {
 		['the paired token is GSUSD itself', { chainId: 1, marketToken: GSUSD, gsusd: GSUSD.toLowerCase() }],
 	])('offers no link when %s', (_case, market) => {
 		expect(gsusdBuyUrl(market)).toBeUndefined();
+	});
+});
+
+describe('uniswapSwapUrl', () => {
+	const PAXG = '0x45804880De22913dAFE09f4980848ECE6EcbAf78';
+
+	it('opens the swap of USDC for a collateral on mainnet', () => {
+		expect(uniswapSwapUrl(1, USDC, PAXG)).toBe(`https://app.uniswap.org/swap?chain=mainnet&inputCurrency=${USDC}&outputCurrency=${PAXG}`);
+	});
+
+	it('offers no link off mainnet, without both tokens or between a token and itself', () => {
+		expect(uniswapSwapUrl(11155111, USDC, PAXG)).toBeUndefined();
+		expect(uniswapSwapUrl(1, undefined, PAXG)).toBeUndefined();
+		expect(uniswapSwapUrl(1, USDC, ZERO)).toBeUndefined();
+		expect(uniswapSwapUrl(1, PAXG, PAXG.toLowerCase())).toBeUndefined();
 	});
 });
 

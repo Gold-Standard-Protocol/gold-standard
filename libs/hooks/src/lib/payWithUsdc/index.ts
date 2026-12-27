@@ -10,3 +10,6 @@ export * from './usePlanCheck';
 export * from './useUsdcRouteReads';
 export * from './useGsusdBuyQuote';
 export * from './useGsusdSellQuote';
+export * from './routeSwap';
+export * from './useRouteSwapQuote';
+export * from './usePoolPayBalance';

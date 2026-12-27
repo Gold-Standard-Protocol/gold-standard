@@ -55,6 +55,30 @@ export const getSqrtRatioAtTick = (tick: number): bigint => {
   return (ratio >> 32n) + (ratio % (1n << 32n) === 0n ? 0n : 1n);
 };
 
+/** An exact price of the pool: token1 per token0, in base units. */
+export interface PriceRatio {
+  numerator: bigint;
+  denominator: bigint;
+}
+
+/** The highest tick whose price is not above `ratio`. Throws when the ratio is outside what a pool can hold. */
+export const floorTickOfPrice = ({ numerator, denominator }: PriceRatio): number => {
+  if (numerator <= 0n || denominator <= 0n) throw new RangeError('a price must be positive');
+  const atMost = (tick: number): boolean => {
+    const sqrt = getSqrtRatioAtTick(tick);
+    return sqrt * sqrt * denominator <= numerator * Q96 * Q96;
+  };
+  if (!atMost(MIN_TICK)) throw new RangeError('the price is below the lowest tick');
+  let low = MIN_TICK;
+  let high = MAX_TICK + 1;
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (atMost(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
+};
+
 /** The largest integer whose square is not above `value`. */
 export const integerSqrt = (value: bigint): bigint => {
   if (value < 0n) throw new RangeError('square root of a negative number');

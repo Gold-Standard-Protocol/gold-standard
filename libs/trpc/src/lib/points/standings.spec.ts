@@ -94,14 +94,14 @@ describe('readStandings', () => {
     await indexTo(2_000n);
     const standings = await readStandings({ config, store });
     const lines = standingsToCsv(standings).split('\n');
-    expect(lines[0]).toBe('rank,address,borrow,pool,liquidity,referralBonus,referralIncome,total');
+    expect(lines[0]).toBe('rank,address,borrow,pool,liquidity,waiting,referralBonus,referralIncome,total');
     expect(lines).toHaveLength(standings.rows.length + 2);
     expect(lines[lines.length - 1]).toBe('');
     const first = standings.rows[0];
     expect(lines[1]).toBe(
-      `1,${first.address},${first.borrow},${first.pool},${first.liquidity},${first.referralBonus},${first.referralIncome},${first.total}`
+      `1,${first.address},${first.borrow},${first.pool},${first.liquidity},${first.waiting},${first.referralBonus},${first.referralIncome},${first.total}`
     );
-    for (const line of lines.slice(1, -1)) expect(line).toMatch(/^\d+,0x[0-9a-fA-F]{40}(,\d+\.\d{2}){6}$/);
+    for (const line of lines.slice(1, -1)) expect(line).toMatch(/^\d+,0x[0-9a-fA-F]{40}(,\d+\.\d{2}){7}$/);
   });
 
   it('gives the same standings at the end and long after it: nothing accrues past the end', async () => {

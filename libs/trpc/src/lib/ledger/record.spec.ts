@@ -119,7 +119,7 @@ describe('the whole record as a file', () => {
     const record = await buildRecord({ config, store }, NOW);
     expect(record?.records).toBe(0);
     expect(gunzipSync(Buffer.concat(record?.gzip ?? [])).toString('utf8')).toBe(
-      'address,debtGsusdDays,poolGsusdDays,liquidityDollarDays,debtGsusd,poolGsusd,liquidityDollars,asOfBlock,asOfTimestamp\n'
+      'address,debtGsusdDays,poolGsusdDays,liquidityDollarDays,waitingDollarDays,debtGsusd,poolGsusd,liquidityDollars,waitingDollars,asOfBlock,asOfTimestamp\n'
     );
   });
 

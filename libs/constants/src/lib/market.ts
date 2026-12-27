@@ -20,6 +20,18 @@ const UNISWAP_SWAP_URL = 'https://app.uniswap.org/swap';
 const isSet = (address: string | undefined): address is Address =>
 	address !== undefined && isAddress(address) && address.toLowerCase() !== UNSET_ADDRESS;
 
+/**
+ * The Uniswap page that swaps one token for another, or undefined off mainnet (the address
+ * names a chain in words Uniswap knows only for mainnet here), with either address missing or
+ * the two equal. Pure and exported for tests.
+ */
+export function uniswapSwapUrl(chainId: number, from: string | undefined, to: string | undefined): string | undefined {
+	if (chainId !== MAINNET_CHAIN_ID || !isSet(from) || !isSet(to)) return undefined;
+	if (from.toLowerCase() === to.toLowerCase()) return undefined;
+	const query = new URLSearchParams({ chain: 'mainnet', inputCurrency: from, outputCurrency: to });
+	return `${UNISWAP_SWAP_URL}?${query.toString()}`;
+}
+
 export interface GsusdMarket {
 	chainId: number;
 	/** The token paid in. */
@@ -33,10 +45,7 @@ export interface GsusdMarket {
  * mainnet here), or with either address missing or the two equal. Pure and exported for tests.
  */
 export function gsusdBuyUrl({ chainId, marketToken, gsusd }: GsusdMarket): string | undefined {
-	if (chainId !== MAINNET_CHAIN_ID || !isSet(marketToken) || !isSet(gsusd)) return undefined;
-	if (marketToken.toLowerCase() === gsusd.toLowerCase()) return undefined;
-	const query = new URLSearchParams({ chain: 'mainnet', inputCurrency: marketToken, outputCurrency: gsusd });
-	return `${UNISWAP_SWAP_URL}?${query.toString()}`;
+	return uniswapSwapUrl(chainId, marketToken, gsusd);
 }
 
 /** The link this build shows for buying GSUSD on the outside market, when it has one. */
@@ -45,6 +54,13 @@ export const GSUSD_BUY_URL: string | undefined = gsusdBuyUrl({
 	marketToken: contractAddressFromEnv(viteEnv, GSUSD_MARKET_TOKEN_VARIABLE),
 	gsusd: GUSD_ADDRESSES[TARGET_CHAIN_ID],
 });
+
+/**
+ * Where a borrower with none of a collateral can swap for it: the Uniswap page from the token
+ * GSUSD is paired with (USDC) to the collateral. Undefined in a build that names no market.
+ */
+export const collateralBuyUrl = (collateral: string | undefined): string | undefined =>
+	uniswapSwapUrl(TARGET_CHAIN_ID, contractAddressFromEnv(viteEnv, GSUSD_MARKET_TOKEN_VARIABLE), collateral);
 
 // The pool itself, for the page that explains how to add liquidity to it. One address per
 // chain that has such a pool; mainnet's is the GSUSD/USDC 0.05% Uniswap v3 pool.

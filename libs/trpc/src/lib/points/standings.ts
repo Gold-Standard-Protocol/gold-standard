@@ -19,8 +19,9 @@ export interface StandingsRow {
   address: string;
   borrow: string;
   pool: string;
-  /** Zero for every wallet while the liquidity dimension is off. */
+  /** Zero for every wallet while the liquidity dimension is off, as `waiting` is. */
   liquidity: string;
+  waiting: string;
   referralBonus: string;
   referralIncome: string;
   total: string;
@@ -81,9 +82,16 @@ export const readStandings = async ({ config, store }: StandingsDeps): Promise<S
   const rows = scored.map((entry, index): StandingsRow => {
     if (index === 0 || entry.raw !== scored[index - 1].raw) rank = index + 1;
     const points = breakdown(views.get(entry.a)?.points, refincome.get(entry.a));
-    const shown = formatParts([points.borrowRaw, points.poolRaw, points.liquidityRaw, points.bonusRaw, points.referralRaw]);
-    const [borrow, pool, liquidity, referralBonus, referralIncome] = shown.parts;
-    return { rank, address: getAddress(entry.a), borrow, pool, liquidity, referralBonus, referralIncome, total: shown.total };
+    const shown = formatParts([
+      points.borrowRaw,
+      points.poolRaw,
+      points.liquidityRaw,
+      points.waitingRaw,
+      points.bonusRaw,
+      points.referralRaw,
+    ]);
+    const [borrow, pool, liquidity, waiting, referralBonus, referralIncome] = shown.parts;
+    return { rank, address: getAddress(entry.a), borrow, pool, liquidity, waiting, referralBonus, referralIncome, total: shown.total };
   });
   return {
     chainId: config.chainId,
@@ -99,7 +107,7 @@ export const readStandings = async ({ config, store }: StandingsDeps): Promise<S
   };
 };
 
-const CSV_COLUMNS = ['rank', 'address', 'borrow', 'pool', 'liquidity', 'referralBonus', 'referralIncome', 'total'] as const;
+const CSV_COLUMNS = ['rank', 'address', 'borrow', 'pool', 'liquidity', 'waiting', 'referralBonus', 'referralIncome', 'total'] as const;
 
 /** One header line and one line per wallet. Every value is a number or a hex address, so nothing needs quoting. */
 export const standingsToCsv = (standings: Standings): string =>

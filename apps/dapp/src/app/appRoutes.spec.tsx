@@ -1,6 +1,8 @@
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const TODAY = ['/', '/vault', '/vault/liquidate', '/pool', '/swap', '/redeem', '/transparency', '/docs', '/docs/:slug', '/about', '/terms', '*'];
+const TODAY = ['/', '/vault', '/vault/liquidate', '/pool', '/swap', '/redeem', '/borrow', '/earn', '/reserves', '/transparency', '/docs', '/docs/:slug', '/about', '/terms', '*'];
 
 async function routePaths(): Promise<string[]> {
 	vi.resetModules();
@@ -30,7 +32,7 @@ describe('appRoutes', () => {
 		expect(paths).toContain('/points');
 		expect(paths).toContain('/ledger');
 		expect(paths.filter((path) => path !== '/points' && path !== '/ledger')).toEqual(TODAY);
-		// The catch-all redirect stays last.
+		// The page for an unknown address stays last.
 		expect(paths[paths.length - 1]).toBe('*');
 	});
 
@@ -39,6 +41,31 @@ describe('appRoutes', () => {
 		vi.resetModules();
 		const { appRoutes } = await import('./appRoutes');
 		const old = appRoutes().find((route) => route.path === '/ledger');
-		expect(old?.element.props).toMatchObject({ to: '/points', replace: true });
+		expect(old?.element.props).toMatchObject({ to: '/points' });
+	});
+
+	it.each([
+		['/borrow?receive=usdc', '/vault?receive=usdc'],
+		['/earn#liquidity', '/pool#liquidity'],
+		['/reserves', '/transparency'],
+		['/redeem?ref=0xabc', '/swap?ref=0xabc'],
+	])('sends %s to %s, with everything the link carried', async (from, to) => {
+		vi.resetModules();
+		const { appRoutes } = await import('./appRoutes');
+		const Where = () => {
+			const { pathname, search, hash } = useLocation();
+			return <p>{`${pathname}${search}${hash}`}</p>;
+		};
+		const path = from.split(/[?#]/)[0];
+		const moved = appRoutes().find((route) => route.path === path);
+		render(
+			<MemoryRouter initialEntries={[from]}>
+				<Routes>
+					<Route path={path} element={moved?.element} />
+					<Route path="*" element={<Where />} />
+				</Routes>
+			</MemoryRouter>
+		);
+		expect(screen.getByText(to)).toBeTruthy();
 	});
 });

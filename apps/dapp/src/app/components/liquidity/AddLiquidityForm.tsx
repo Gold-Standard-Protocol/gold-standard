@@ -14,6 +14,7 @@ import * as Guard from '../Guard';
 import { PlanDialog } from '../plan/PlanDialog';
 import { toInputAmount } from '../../lib/format';
 import { LiquidityAmountField } from './LiquidityAmountField';
+import { Notice } from './Notice';
 import { draftLiquidity, type DraftSide } from './liquidityDraft';
 import { addSummary, WORDING } from './liquidityWording';
 import { PairValue } from './PairValue';
@@ -27,19 +28,6 @@ interface Typed {
 }
 
 const EMPTY: Typed = { side: 'gsusd', text: '' };
-
-const Notice: FC<{ tone: 'muted' | 'warning'; children: string }> = ({ tone, children }) => (
-	<p
-		role="status"
-		className={
-			tone === 'warning'
-				? 'rounded-lg border border-warning/20 bg-warning-soft px-3 py-2 text-sm leading-relaxed text-warning'
-				: 'rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm leading-relaxed text-muted-foreground'
-		}
-	>
-		{children}
-	</p>
-);
 
 /**
  * Adds liquidity to the GSUSD pool in the one price band the page offers. The user types one

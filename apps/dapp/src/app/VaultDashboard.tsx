@@ -3,14 +3,45 @@ import {
 	BuildingLibraryIcon,
 	ScaleIcon,
 } from '@heroicons/react/24/outline';
-import { VaultProvider } from '@goldstandard/hooks';
+import { useVaultContext, VaultProvider } from '@goldstandard/hooks';
 import { VaultPositionCard } from './components/vault/VaultPositionCard';
 import { VaultActionTabs } from './components/vault/VaultActionTabs';
 import { VaultIntro } from './components/vault/VaultIntro';
 import { VaultHistory } from './components/vault/VaultHistory';
+import { useFirstLoan } from './components/vault/useFirstLoan';
 import { Reveal } from './components/Reveal';
 import { InfoTip } from './components/InfoTip';
 import { SectionHeader } from './components/marketing/Section';
+
+/**
+ * A holder reads the position first and acts on it second. A newcomer has no position to
+ * read, so the form comes first and what explains it follows. The keys keep each section
+ * itself when the order changes: a loan opens the vault while its dialog is still up, and the
+ * form that owns the dialog must not be rebuilt under it.
+ */
+function VaultSections() {
+	const { userAddress } = useVaultContext();
+	const firstLoan = useFirstLoan();
+	const position = userAddress ? (
+		<Reveal key="position" delay={40}>
+			<VaultPositionCard />
+		</Reveal>
+	) : null;
+	const actions = <VaultActionTabs key="actions" />;
+	return (
+		<div className="flex w-full flex-col gap-5">
+			{firstLoan ? [actions, position] : [position, actions]}
+			{firstLoan && (
+				<Reveal>
+					<VaultIntro />
+				</Reveal>
+			)}
+			<Reveal delay={80}>
+				<VaultHistory />
+			</Reveal>
+		</div>
+	);
+}
 
 export default function VaultDashboard() {
 	return (
@@ -55,18 +86,7 @@ export default function VaultDashboard() {
 			</header>
 
 			<VaultProvider>
-				<div className="flex w-full flex-col gap-5">
-					<Reveal>
-						<VaultIntro />
-					</Reveal>
-					<Reveal delay={40}>
-						<VaultPositionCard />
-					</Reveal>
-					<VaultActionTabs />
-					<Reveal delay={80}>
-						<VaultHistory />
-					</Reveal>
-				</div>
+				<VaultSections />
 			</VaultProvider>
 		</div>
 	);

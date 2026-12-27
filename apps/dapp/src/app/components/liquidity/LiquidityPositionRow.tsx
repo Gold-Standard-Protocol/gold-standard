@@ -7,6 +7,7 @@ import {
 	dollarPriceAtSqrtPrice,
 	getSqrtRatioAtTick,
 	isInRange,
+	isWaitingBelow,
 	minimumAmounts,
 	removeLiquidityCalls,
 	useCallPlan,
@@ -98,6 +99,7 @@ export const LiquidityPositionRow: FC<LiquidityPositionRowProps> = ({ config, po
 	}, [active]);
 
 	const inRange = liquidity > 0n && isInRange(pool.tick, range);
+	const waiting = liquidity > 0n && !inRange && isWaitingBelow(tokens, pool.tick, range);
 	const edges = [dollarPriceAtSqrtPrice(sqrtLower, tokens), dollarPriceAtSqrtPrice(sqrtUpper, tokens)];
 	const [low, high] = edges[0] <= edges[1] ? edges : [edges[1], edges[0]];
 	const minimum = minimumAmounts(pool.sqrtPriceX96, sqrtLower, sqrtUpper, liquidity, LIQUIDITY_PRICE_TOLERANCE_BPS);
@@ -106,13 +108,13 @@ export const LiquidityPositionRow: FC<LiquidityPositionRowProps> = ({ config, po
 	return (
 		<li className="rounded-lg border border-border bg-muted/40 px-4 py-3.5" data-testid="liquidity-position">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-				<span className={`label-mono text-xs ${inRange ? 'text-success' : 'text-warning'}`}>
-					{inRange ? WORDING.inRangeLabel : WORDING.outOfRangeLabel}
+				<span className={`label-mono text-xs ${inRange ? 'text-success' : waiting ? 'text-foreground' : 'text-warning'}`}>
+					{inRange ? WORDING.inRangeLabel : waiting ? WORDING.waitingLabel : WORDING.outOfRangeLabel}
 				</span>
 				<span className="nums text-xs text-muted-foreground">{name}</span>
 			</div>
 			<p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground">
-				{inRange ? WORDING.inRange(POINTS_ENABLED) : WORDING.outOfRange(POINTS_ENABLED)}
+				{(inRange ? WORDING.inRange : waiting ? WORDING.waiting : WORDING.outOfRange)(POINTS_ENABLED)}
 			</p>
 			<dl className="mt-3 space-y-1.5 text-sm">
 				<Line label={WORDING.rangeLabel}>{WORDING.rangeValue(low, high)}</Line>

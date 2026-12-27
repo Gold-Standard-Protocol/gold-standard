@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { vi } from 'vitest';
-import type { LiquidityPosition, LiquidityPositions as PositionsRead, PlanState } from '@goldstandard/hooks';
+import { getSqrtRatioAtTick, type LiquidityPosition, type LiquidityPositions as PositionsRead, type PlanState } from '@goldstandard/hooks';
 import { LiquidityPositions } from './LiquidityPositions';
-import { ACCOUNT, POOL_ABOVE_BAND, readsOf } from './testSupport';
+import { ACCOUNT, POOL, POOL_ABOVE_BAND, readsOf } from './testSupport';
 
 /** The liquidity 1,000 GSUSD and 1,035.99 USDC buy in the band at one dollar. */
 const LIQUIDITY = 370_707_851_822_607_956n;
@@ -115,14 +115,24 @@ describe('LiquidityPositions', () => {
 		expect(screen.getByText('Earning fees and counted for points.')).toBeTruthy();
 	});
 
-	it('says plainly when the pool price is outside a position, which then holds one token', () => {
+	it('says that USDC below the price is waiting, and that it counts for points', () => {
 		world.points = true;
 		world.read = read({ positions: [BAND_POSITION] });
 		render(<LiquidityPositions reads={readsOf({ pool: POOL_ABOVE_BAND })} />);
 		const row = within(rows()[0]);
+		expect(row.getByText('Waiting')).toBeTruthy();
+		expect(row.getByText('Counted for points while it waits below the price. It earns fees once GSUSD trades inside this range.')).toBeTruthy();
+		expect(valueOf(rows()[0], 'Holds now')).toBe('0.00 GSUSD and 2,038.69 USDC');
+	});
+
+	it('says plainly when the price has fallen through a position, which then holds GSUSD alone', () => {
+		world.points = true;
+		world.read = read({ positions: [BAND_POSITION] });
+		render(<LiquidityPositions reads={readsOf({ pool: { ...POOL, tick: -276400, sqrtPriceX96: getSqrtRatioAtTick(-276400) } })} />);
+		const row = within(rows()[0]);
 		expect(row.getByText('Out of range')).toBeTruthy();
 		expect(row.getByText('Not earning fees and not counted for points until the pool price returns to this range.')).toBeTruthy();
-		expect(valueOf(rows()[0], 'Holds now')).toBe('0.00 GSUSD and 2,038.69 USDC');
+		expect(valueOf(rows()[0], 'Holds now')).toMatch(/^2,0\d\d\.\d\d GSUSD and 0\.00 USDC$/);
 	});
 
 	it('lists a position opened on Uniswap with another range', () => {

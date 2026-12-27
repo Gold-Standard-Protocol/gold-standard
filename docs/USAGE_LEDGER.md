@@ -28,7 +28,7 @@ that adds the dimensions together. Section 9 lists what must never be added to i
 ([`POINTS.md`](POINTS.md)), recorded in `docs/TOKEN_POLICY.md` section 2 under the same
 date. It is computed beside the ledger, in the same indexing pass and from the same
 balances, with a weight per activity, a leaderboard and referrals. The ledger itself stays
-an unweighted record: its three figures, its API answers, its export and its download are
+an unweighted record: its figures, its API answers, its export and its download are
 what they were, and none of them carries a points figure, a rank or a sum. Earlier wording
 in this sheet that ruled points out altogether is replaced by section 9 as it stands now.
 Points are a record of participation, have no monetary value and cannot be redeemed; no
@@ -41,13 +41,14 @@ switching it on is a launch step, not an option (`docs/MAINNET.md` section 4.6).
 
 ## 1. What is recorded
 
-Three dimensions, each kept as its own figure:
+Four dimensions, each kept as its own figure:
 
 | Dimension | What is held | Unit of the figure |
 | --- | --- | --- |
 | Vault debt | GSUSD a vault owes, as principal | GSUSD-days |
 | Stability pool deposit | GSUSD an address keeps in the StabilityPool | GSUSD-days |
 | Liquidity (once a pool is configured, section 1.3) | In-range liquidity in the official GSUSD pool on Uniswap v3, valued at the peg | dollar-days |
+| Waiting liquidity (with the same pool, since 27 December 2026) | Liquidity of the pool's dollar token alone, waiting below the price of GSUSD and no lower than $0.994, valued at the peg | dollar-days |
 
 A figure is an amount held over time: every second adds the balance held during that
 second. One GSUSD owed for one day is one GSUSD-day. One thousand GSUSD in the pool for half
@@ -55,7 +56,7 @@ a day is 500 GSUSD-days. Internally a figure is the balance in base units (18 de
 times seconds, so nothing is lost to rounding until a figure is shown.
 
 Every second counts once and counts the same. No dimension is multiplied by a rate, and no
-period counts for more than another. The three figures are different quantities in
+period counts for more than another. The figures are different quantities in
 different units. They are stored, served, exported and shown separately, and nothing in the
 code adds them into one number for publication.
 
@@ -125,11 +126,21 @@ while GSUSD holds its peg, so a very wide range cannot make a position count for
 the tokens it takes to fund it. `libs/trpc/src/lib/ledger/liquidityMath.ts` holds the
 arithmetic and its spec checks it against known values of the pool.
 
-**When a position is recorded: only while it is in range.** A position adds to the figure
+**When a position is recorded as liquidity: only while it is in range.** A position adds to that figure
 while the pool's tick is at or above its lower tick and below its upper tick, exactly as the
 pool decides which positions are active. The index follows the tick from the pool's
-`Initialize` and `Swap` events. A position adds nothing while the price is outside its
+`Initialize` and `Swap` events. A position adds nothing to it while the price is outside its
 range, however much it holds.
+
+**When a position is recorded as waiting.** A position outside its range adds to the waiting
+figure while two things hold. It is the dollar token alone, so its whole range lies below the
+price GSUSD trades at; and no part of the range is under $0.994 (`WAITING_LOWEST_PRICE` in
+`libs/trpc/src/lib/ledger/limits.ts`). Such a position buys GSUSD as soon as the price comes
+down to it. A position of GSUSD alone, above the price, is recorded in neither figure, and
+neither are dollars parked lower. A position is never in both figures at once: when the price
+enters its range it moves to the first, and when the price leaves the range upward it moves
+back. The rule is `isWaiting` in `libs/trpc/src/lib/ledger/liquidity.ts`, and it holds
+for either token order of the pool.
 
 **Whose record it is.** The usage is recorded for the owner of the position NFT. A transfer
 moves the position to the new owner's record from the block of the transfer; what was
@@ -281,7 +292,7 @@ Setting the two variables, removing them or naming another pool or position mana
 recomputes the whole ledger from `GOLD_VAULT_DEPLOY_BLOCK`. So does changing
 `LEDGER_START_TIMESTAMP` or `LEDGER_MAX_ADDRESSES`, and so does a change to the points
 schedule or to `LEDGER_POINTS_END_TIMESTAMP` (`POINTS.md` sections 2 and 4), because the
-points figures are kept on the same records. Such a recomputation leaves the three ledger
+points figures are kept on the same records. Such a recomputation leaves the ledger
 figures exactly as they were.
 
 There is no variable that ends the recording. `LEDGER_POINTS_END_TIMESTAMP` ends the
@@ -377,7 +388,7 @@ all recomputable from the chain, all with a seven day expiry that every run rene
 | Key | Content |
 | --- | --- |
 | `:meta` | Cursor, pool mirror, the liquidity pool's tick, time stamp |
-| `:accounts` | One record per address: its balances and its three figures, and beside them the points program's accumulators. Records are only ever added and updated |
+| `:accounts` | One record per address: its balances and its figures, and beside them the points program's accumulators. Records are only ever added and updated |
 | `:positions` | One record per tracked liquidity position (absent while that dimension is off) |
 
 A lost Redis costs the ledger nothing but the time of a rebuild.
@@ -436,13 +447,14 @@ endpoint:
 The CSV has the columns:
 
 ```
-address,debtGsusdDays,poolGsusdDays,liquidityDollarDays,debtGsusd,poolGsusd,liquidityDollars,asOfBlock,asOfTimestamp
+address,debtGsusdDays,poolGsusdDays,liquidityDollarDays,waitingDollarDays,debtGsusd,poolGsusd,liquidityDollars,waitingDollars,asOfBlock,asOfTimestamp
 ```
 
-- `debtGsusdDays`, `poolGsusdDays`, `liquidityDollarDays`: the three figures, with six
-  fraction digits, rounded down. `liquidityDollarDays` is zero for every address while the
-  liquidity dimension is off.
-- `debtGsusd`, `poolGsusd`, `liquidityDollars`: the balances the figures were growing by at
+- `debtGsusdDays`, `poolGsusdDays`, `liquidityDollarDays`, `waitingDollarDays`: the figures,
+  with six fraction digits, rounded down. The last two are zero for every address while the
+  liquidity dimension is off. The two `waiting` columns were added on 27 December 2026; read
+  the file by its header, not by column number.
+- `debtGsusd`, `poolGsusd`, `liquidityDollars`, `waitingDollars`: the balances the figures were growing by at
   that block, with six fraction digits.
 - `asOfBlock`, `asOfTimestamp`: the same on every line, so a line taken alone still says
   what it describes.
@@ -578,10 +590,10 @@ stable, and each answers `disabled` while the ledger is off.
 | Procedure | Answers |
 | --- | --- |
 | `ledgerRouter.status` | `disabled`, `unavailable` (with what the ledger records) or `ok` with the start, whether liquidity is recorded, the block and time the ledger is as of, the number of addresses it holds, `incomplete` and `record`: what describes the download (its block, record count, `complete`, `sha256` and size), or `null` while the file is being prepared |
-| `ledgerRouter.account` | `disabled`, `unavailable` or `ok` with one address's three figures (`usage.debt`, `usage.pool`, `usage.liquidity`, each with two fraction digits, rounded down) and its three balances |
+| `ledgerRouter.account` | `disabled`, `unavailable` or `ok` with one address's figures (`usage.debt`, `usage.pool`, `usage.liquidity`, `usage.waiting`, each with two fraction digits, rounded down) and its balances |
 
 Neither answer lists other addresses, orders an address among others or carries a sum of
-the figures. `usage.liquidity` and `balances.liquidity` are zero while the liquidity
+the figures. `liquidity` and `waiting` are zero in both while the liquidity
 dimension is off, and the page shows that dimension only when the status says it is
 recorded.
 
@@ -599,7 +611,7 @@ weights, rankings, invitations and bonuses anywhere in the code and the copy, fo
 sentence in `docs/TOKEN_POLICY.md` section 2 that the policy withdrew on this date. The
 project now runs a points program, which is computed beside the ledger and described in
 [`POINTS.md`](POINTS.md). The rules below are what remains, and they are about the ledger
-itself: its three figures, its API answers (`ledgerRouter`), its export, its download and
+itself: its figures, its API answers (`ledgerRouter`), its export, its download and
 the part of a page that shows them.
 
 For the ledger that means, permanently:
@@ -623,10 +635,10 @@ referrals change no ledger figure. Points are a record of participation. They ha
 monetary value and cannot be redeemed. No token exists and none is promised.
 
 The specs enforce the part of this that code can check. The reader and export specs in
-`libs/trpc/src/lib/ledger/` hold the ledger's answers and files to three unweighted
-figures in address order, and they pass unchanged with the program in place. The specs in
+`libs/trpc/src/lib/ledger/` hold the ledger's answers and files to unweighted
+figures in address order. The specs in
 `libs/trpc/src/lib/points/` check that settling a record with a referral binding or a
-program end leaves its three ledger figures as they are, and that a ledger computed with
+program end leaves its ledger figures as they are, and that a ledger computed with
 bindings equals one computed without. A change that needs one of those assertions weakened
 is a change of policy and goes to the owner first.
 

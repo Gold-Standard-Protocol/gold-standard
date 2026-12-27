@@ -41,7 +41,7 @@ describe('the summary once the program has ended', () => {
 	});
 
 	it('says a wallet earned nothing in the past tense, with no word on how to earn', () => {
-		const zero = { borrow: '0.00', pool: '0.00', liquidity: '0.00', referralBonus: '0.00', referralIncome: '0.00', total: '0.00' };
+		const zero = { borrow: '0.00', pool: '0.00', liquidity: '0.00', waiting: '0.00', referralBonus: '0.00', referralIncome: '0.00', total: '0.00' };
 		const { container } = render(<PointsSummaryCard address={WALLET} account={account({ final: true, points: zero })} ended />);
 		expect(screen.getByText('This wallet earned no points while the program ran.')).toBeTruthy();
 		expect(container.textContent).not.toContain('Points accrue while');

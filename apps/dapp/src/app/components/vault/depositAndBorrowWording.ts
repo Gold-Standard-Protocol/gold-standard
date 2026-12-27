@@ -67,6 +67,15 @@ export function saleWarning(sale: SaleFigures): string {
 	return `The pool is thin for an amount this size: selling ${gsusdFigure(sale.sold)} here gives up about ${givenUp(sale)} against one dollar for each GSUSD. Borrowing less gives up less.`;
 }
 
+/**
+ * The ceiling on a loan taken in the pool's token. It is what the pool holds, rounded down to
+ * a whole unit: no sale brings in more, and a sale near it is refused on price first.
+ */
+export function poolDepthSentence(holds: bigint, decimals: number, symbol: string): string {
+	const whole = holds / 10n ** BigInt(decimals);
+	return `The pool holds ${whole.toLocaleString('en-US')} ${symbol} right now, so no loan can pay out more than that in ${symbol}.`;
+}
+
 const SALE_ADVICE = 'Borrow less, or receive GSUSD and sell it in parts.';
 
 export interface SaleProblemInput {

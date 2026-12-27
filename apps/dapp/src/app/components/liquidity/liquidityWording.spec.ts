@@ -8,7 +8,7 @@ describe('the band as stated', () => {
 	it('comes from the constants the ticks are computed from', () => {
 		expect(BAND_LOW).toBe('$0.995');
 		expect(BAND_HIGH).toBe('$1.005');
-		expect(WORDING.bandSentence).toBe('Every position opened here covers one price band: one GSUSD between $0.995 and $1.005.');
+		expect(WORDING.bandSentence).toBe('Both tokens go in around the price, in one band: one GSUSD between $0.995 and $1.005.');
 	});
 
 	it('prints a price with four decimals', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { swapPageCopy } from './swap';
+import { GSUSD_MARKET_COPY, swapPageCopy } from './swap';
 
 const everyWord = (copy: ReturnType<typeof swapPageCopy>): string => [copy.title, copy.lead, ...copy.points.flatMap((point) => [point.title, point.detail])].join(' ');
 
@@ -32,6 +32,13 @@ describe('swap page copy', () => {
 			expect(copy.lead).toContain('Uniswap v3');
 			expect(copy.points.map((point) => point.title)).toEqual(['Market swap: the everyday route', 'The reserve holds the floor', 'No vault is ever touched']);
 		});
+	});
+
+	it('says what a GSUSD swap costs and what the protocol takes of it, with no contraction or dash', () => {
+		const words = Object.values(GSUSD_MARKET_COPY).map((entry) => (typeof entry === 'function' ? entry('0.05%', '0.05%') : entry)).join(' ');
+		expect(words).toContain('The price includes the pool’s 0.05% fee and the protocol’s 0.05%.');
+		expect(GSUSD_MARKET_COPY.venue('0.05%', undefined)).toBe('The swap runs in the GSUSD pool on Uniswap. The price includes the pool’s 0.05% fee. The protocol takes nothing.');
+		expect(words).not.toMatch(/n['’]t\b|[—–]|\s-\s|!/);
 	});
 
 	it('numbers its points in order and uses no contraction, dash or exclamation mark', () => {

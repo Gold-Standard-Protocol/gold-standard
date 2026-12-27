@@ -85,7 +85,7 @@ export function draftLiquidity({ pool, wallet, connected, side, typed }: DraftIn
 				? WORDING.balancesUnread
 				: undefined
 			: missing.length > 0
-				? WORDING.missingToken(missing)
+				? WORDING.missingToken(missing, pool.pairSymbol)
 				: undefined;
 
 	const max =

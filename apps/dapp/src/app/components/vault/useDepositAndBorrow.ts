@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { parseUnits, type Address } from 'viem';
 import {
+	collateralForMint,
 	depositAndMintCalls,
 	useAllGoldTokens,
 	useCollateralParams,
@@ -27,6 +28,8 @@ import { MINT_DECIMALS } from './useVaultAmount';
 
 const NO_CALLS: readonly PlannedCall[] = [];
 const WAD = 10n ** 18n;
+/** The vault keeps ratios in parts per million; the collateral reads give them as a percentage. */
+const RATIO_PER_PERCENT = 10_000;
 
 /** One typed amount of the combined form, read once for the field, the preview and the plan. */
 export interface TypedAmount {
@@ -43,8 +46,14 @@ export interface DepositAndBorrow {
 	/** The collateral picked for the deposit; undefined until one is chosen. */
 	token: Token | undefined;
 	symbol: string;
+	/** True with a wallet connected: a balance that is then undefined is still being read. */
+	connected: boolean;
 	/** The wallet's balance of the collateral in its own units, once read. */
 	balance: bigint | undefined;
+	/** What the typed deposit is worth in dollars at the price loans are valued at. */
+	depositUsd: number | undefined;
+	/** The least of the collateral that carries the smallest loan; undefined until known, and for a vault that owes already. */
+	leastDeposit: bigint | undefined;
 	deposit: TypedAmount;
 	borrow: TypedAmount;
 	/** What the vault owes now, fees included: nothing for a first loan. */
@@ -171,6 +180,16 @@ export function useDepositAndBorrow(depositTyped: string, borrowTyped: string): 
 		amountReason(borrowTyped, borrowCheck, { symbol: 'GSUSD', wholeOnly: true }) ?? overLimit
 	);
 
+	const leastDeposit =
+		oracle.price8 !== undefined && depositDecimals !== undefined && currentDebt === 0n && params.minRatioPercent !== undefined
+			? collateralForMint({
+					mint: minDebt,
+					minRatio: BigInt(Math.round(params.minRatioPercent * RATIO_PER_PERCENT)),
+					collateralPrice: oracle.price8,
+					collateralDecimals: depositDecimals,
+				})
+			: undefined;
+
 	const originationFee = useOriginationFee(chainId);
 	const mintFee =
 		borrowWei !== undefined && originationFee.bps !== undefined
@@ -201,7 +220,11 @@ export function useDepositAndBorrow(depositTyped: string, borrowTyped: string): 
 		chainId,
 		token,
 		symbol,
+		connected: !!userAddress,
 		balance,
+		// Only at the price the vault values it at: another price beside the amount would mislead.
+		depositUsd: deposit.canonical !== '' && oracle.price8 !== undefined ? (Number(deposit.canonical) * Number(oracle.price8)) / 1e8 : undefined,
+		leastDeposit,
 		deposit,
 		borrow: { ...borrow, value: borrowWei },
 		currentDebt,

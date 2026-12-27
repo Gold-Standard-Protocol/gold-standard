@@ -20,7 +20,7 @@ The decision follows from arithmetic, solvency, governance reality and regulatio
 
 From mainnet block one, the protocol operates a **Gold Standard Usage Ledger**: a published, on-chain-verifiable record of time-weighted protocol usage per address.
 
-- Recorded dimensions: GSUSD debt held over time, StabilityPool deposits over time and GSUSD liquidity provision over time.
+- Recorded dimensions: GSUSD debt held over time, StabilityPool deposits over time and GSUSD liquidity provision over time, in range and waiting below the price.
 - Usage is weighted by time alone, by the second: every second a balance is held counts once, and no period or kind of usage counts for more than another.
 - The ledger is published by the API as one downloadable file of every address, with a SHA-256 hash that anyone can recompute from on-chain events.
 - The ledger is complete by rule: no record is ever deleted.
@@ -37,6 +37,8 @@ From mainnet block one, the protocol operates a **Gold Standard Usage Ledger**: 
 - No token exists and no token is promised. Points have no monetary value, cannot be redeemed and confer no rights. The page that shows them says at all times that they have no monetary value and are not redeemable, and carries the ledger's sentence that no token exists and none is promised.
 - There is still no implied conversion. No page, file or figure says what points may lead to. Sections 3 and 4 are unchanged: they refer to the ledger, not to points.
 - The ledger itself stays what it was: an unweighted, complete, published record, weighted by time alone. Every point is computed from the same on-chain events, so anyone can recompute a score.
+
+**Revision, 27 December 2026 (documented decision).** The ledger records liquidity in two parts where it recorded one, and the points program scores both. The new part is liquidity that waits below the price: a position of the pool's dollar token alone, whose whole range lies under the price GSUSD trades at and no lower than $0.994. It buys GSUSD when the price comes down to it, which is the side of the pool a borrower who takes dollars draws on, and until this date it was recorded and scored as nothing. Its weight is 3 points per dollar per day, below liquidity in range at 5. The weight applies from the first recorded second, like every other. Nothing else in this section changed: no token exists, none is promised, and points have no monetary value.
 
 ## 3. Published TGE triggers
 

@@ -46,18 +46,18 @@ describe('draftLiquidity', () => {
 	it('counts a remainder too small to add as holding none', () => {
 		// What a Max deposit leaves behind: 0.000000086419814669 GSUSD.
 		const left = draft({ wallet: { ...WALLET, gsusdBalance: 86_419_814_669n } });
-		expect(left.blocker).toBe('Adding liquidity takes both tokens. Your wallet holds no GSUSD.');
+		expect(left.blocker).toBe('This takes both tokens. Your wallet holds no GSUSD. Choose USDC only to add without it.');
 		expect(left.ready).toBe(false);
 	});
 
 	it('names the token a wallet lacks, one or both', () => {
 		expect(draft({ wallet: { ...WALLET, pairBalance: 0n }, typed: '10' })).toMatchObject({
-			blocker: 'Adding liquidity takes both tokens. Your wallet holds no USDC.',
+			blocker: 'This takes both tokens. Your wallet holds no USDC.',
 			ready: false,
 		});
-		expect(draft({ wallet: { ...WALLET, gsusdBalance: 0n } }).blocker).toBe('Adding liquidity takes both tokens. Your wallet holds no GSUSD.');
+		expect(draft({ wallet: { ...WALLET, gsusdBalance: 0n } }).blocker).toBe('This takes both tokens. Your wallet holds no GSUSD. Choose USDC only to add without it.');
 		expect(draft({ wallet: { ...WALLET, gsusdBalance: 0n, pairBalance: 0n } }).blocker).toBe(
-			'Adding liquidity takes both tokens. Your wallet holds no GSUSD and no USDC.'
+			'This takes both tokens. Your wallet holds no GSUSD and no USDC.'
 		);
 	});
 

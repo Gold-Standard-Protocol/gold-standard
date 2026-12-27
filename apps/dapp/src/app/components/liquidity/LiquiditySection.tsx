@@ -5,7 +5,7 @@ import { useLiquidityPool } from '@goldstandard/hooks';
 import { Card, CardContent } from '@goldstandard/ui';
 import { EARN_COPY } from '../../content/earn';
 import { Reveal } from '../Reveal';
-import { AddLiquidityForm } from './AddLiquidityForm';
+import { AddLiquidity } from './AddLiquidity';
 import { LiquidityPositions } from './LiquidityPositions';
 
 /** The anchor the "Add liquidity" links elsewhere on the site point at (LIQUIDITY_FORM_PATH). */
@@ -36,7 +36,7 @@ export function LiquiditySection() {
 				<Card>
 					<CardContent className="p-5 sm:p-6">
 						<h3 className="label-mono mb-4 text-xs text-primary">{copy.formTitle}</h3>
-						<AddLiquidityForm reads={reads} />
+						<AddLiquidity reads={reads} />
 					</CardContent>
 				</Card>
 			</Reveal>
