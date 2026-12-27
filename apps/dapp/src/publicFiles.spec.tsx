@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TOKEN_LIST } from '@goldstandard/constants';
+import { UNLISTED_MARKS } from './app/components/TokenPill';
 import { FOOTER, TELEGRAM, X_ACCOUNT } from './app/content/site';
 import { DOC_ITEMS } from './app/docs/registry';
 import { canonicalUrl, ROUTE_DESCRIPTIONS, ROUTE_TITLES } from './app/lib/routes';
@@ -81,7 +82,8 @@ describe('images in the public folder', () => {
 	const EXPLORER_MARK = 'gsusd-32.svg';
 
 	it('ships only the token images the app shows, and the 32 pixel mark for block explorers', () => {
-		const shown = TOKEN_LIST.map((token) => token.image.replace('/images/', ''));
+		const images = [...TOKEN_LIST.map((token) => token.image), ...Object.values(UNLISTED_MARKS)];
+		const shown = images.map((image) => image.replace('/images/', ''));
 		expect(readdirSync(resolve(PUBLIC_DIR, 'images')).sort()).toEqual([...shown, EXPLORER_MARK].sort());
 	});
 

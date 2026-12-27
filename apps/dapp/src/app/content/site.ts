@@ -476,6 +476,12 @@ export const TELEGRAM = {
   url: 'https://t.me/GoldStandardProtocol',
 } as const;
 
+/** The project's assistant on Telegram. A private chat opened with an address starts vault alerts for it. */
+export const ALERTS = {
+  label: 'Get a Telegram warning before liquidation',
+  url: (owner: string): string => `https://t.me/element_gs_bot?start=${owner}`,
+} as const;
+
 /** The project's address for general enquiries; vulnerability reports go to the security address. */
 export const CONTACT_EMAIL = 'contact@goldstandard.finance';
 

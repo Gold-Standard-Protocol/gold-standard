@@ -12,7 +12,9 @@ import { CollateralRatioGauge } from './CollateralRatioGauge';
 import { Component, useState, type ErrorInfo, type ReactNode } from 'react';
 import { useActiveCollateralTokens, useRefreshWindow, useVaultContext } from '@goldstandard/hooks';
 import { TARGET_CHAIN_ID } from '@goldstandard/constants';
+import { ALERTS } from '../../content/site';
 import { joinWithOr } from '../../lib/format';
+import { IS_MAINNET_BUILD } from '../../lib/network';
 import { HEALTH_TEXT, healthStatus, riskRatios, type RiskRatios } from '../../lib/riskDefaults';
 import { InfoTip } from '../InfoTip';
 
@@ -141,7 +143,7 @@ export function VaultPositionCard() {
 }
 
 function PositionCard() {
-	const { chainId, position, ratio, liquidationPrice, fees, collateralDecimals, collateralSymbol } =
+	const { chainId, userAddress, position, ratio, liquidationPrice, fees, collateralDecimals, collateralSymbol } =
 		useVaultContext();
 	// Name only the collateral the vault accepts: a dormant XAUT on a PAXG-first deployment
 	// must not be offered here while the deposit picker leaves it out.
@@ -305,6 +307,21 @@ function PositionCard() {
 							})}
 						</span>
 					</div>
+				)}
+
+				{/* The assistant reads mainnet only, and a vault with no loan cannot be liquidated. */}
+				{IS_MAINNET_BUILD && userAddress && pos.debtAmount > 0n && (
+					<p className="text-sm">
+						<a
+							href={ALERTS.url(userAddress)}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="tap-target font-medium text-primary underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							{ALERTS.label}
+							<span className="sr-only">, opens in a new tab</span>
+						</a>
+					</p>
 				)}
 			</CardContent>
 		</Card>

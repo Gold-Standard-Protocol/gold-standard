@@ -12,6 +12,12 @@ describe('TokenPill', () => {
 		expect(container.querySelector('img')?.getAttribute('src')).toBe(image);
 	});
 
+	it('shows the mark of USDC, which is not on the token list', () => {
+		const { container } = render(<TokenPill symbol="USDC" />);
+		expect(container.querySelector('img')?.getAttribute('src')).toBe('/images/usdc.svg');
+		expect(container.textContent).toBe('USDC');
+	});
+
 	it('matches the symbol whatever its case, since the chain reports XAUt', () => {
 		const { container } = render(<TokenPill symbol="xaut" />);
 		expect(container.querySelector('img')).not.toBeNull();

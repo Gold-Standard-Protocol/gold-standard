@@ -6,6 +6,15 @@ const E18 = 10n ** 18n;
 
 const vault = vi.hoisted(() => ({
 	ratio: {} as Record<string, unknown>,
+	debt: 2_000n * 10n ** 18n,
+	mainnet: true,
+}));
+
+vi.mock('../../lib/network', async (importOriginal) => ({
+	...(await importOriginal<typeof import('../../lib/network')>()),
+	get IS_MAINNET_BUILD() {
+		return vault.mainnet;
+	},
 }));
 
 vi.mock('@goldstandard/hooks', async (importOriginal) => {
@@ -14,10 +23,11 @@ vi.mock('@goldstandard/hooks', async (importOriginal) => {
 		...actual,
 		useVaultContext: () => ({
 			chainId: 1,
+			userAddress: '0x00000000000000000000000000000000000000b2',
 			position: {
 				isLoading: false,
 				hasPosition: true,
-				position: { collateralToken: '0x00000000000000000000000000000000000000a1', collateralAmount: E18, debtAmount: 2_000n * E18 },
+				position: { collateralToken: '0x00000000000000000000000000000000000000a1', collateralAmount: E18, debtAmount: vault.debt },
 			},
 			ratio: vault.ratio,
 			liquidationPrice: { priceFormatted: undefined },
@@ -71,5 +81,34 @@ describe('position card health', () => {
 		expect(screen.getByText('150%')).toBeTruthy();
 		expect(screen.getByText('180%')).toBeTruthy();
 		expect(screen.getByText('At risk')).toBeTruthy();
+	});
+});
+
+describe('alerts link', () => {
+	const link = () => screen.queryByRole('link', { name: /Get a Telegram warning/ });
+
+	beforeEach(() => {
+		vault.ratio = { ratioPercent: 160, source: 'live', minRatioPercent: 130, liquidationRatioPercent: 110 };
+		vault.debt = 2_000n * E18;
+		vault.mainnet = true;
+	});
+
+	it('opens the assistant with the address of the vault on the card', () => {
+		render(<VaultPositionCard />);
+		expect(link()?.getAttribute('href')).toBe('https://t.me/element_gs_bot?start=0x00000000000000000000000000000000000000b2');
+		expect(link()?.getAttribute('rel')).toBe('noopener noreferrer');
+		expect(link()?.textContent).toContain('opens in a new tab');
+	});
+
+	it('is left out for a vault with no loan, which nobody can liquidate', () => {
+		vault.debt = 0n;
+		render(<VaultPositionCard />);
+		expect(link()).toBeNull();
+	});
+
+	it('is left out of a build for another chain, which the assistant does not read', () => {
+		vault.mainnet = false;
+		render(<VaultPositionCard />);
+		expect(link()).toBeNull();
 	});
 });
