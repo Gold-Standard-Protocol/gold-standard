@@ -1,7 +1,7 @@
 import { useAccount } from 'wagmi';
 import { type Address } from 'viem';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Skeleton } from '@goldstandard/ui';
-import { EXPLORER_BASE_URL, TARGET_CHAIN_ID, findTokenInfoByAddress, type GoldVaultChainId } from '@goldstandard/constants';
+import { EXPLORER_BASE_URL, TARGET_CHAIN_ID, explorerAddressUrl, findTokenInfoByAddress, type GoldVaultChainId } from '@goldstandard/constants';
 import { useVaultContext, useVaultHistory, type VaultHistoryItem } from '@goldstandard/hooks';
 import { formatRelativeTime, formatTokenAmount, shortAddress } from '../../lib/format';
 
@@ -11,7 +11,7 @@ import { formatRelativeTime, formatTokenAmount, shortAddress } from '../../lib/f
  */
 function historyUnavailable(error: unknown): boolean {
 	const message = error instanceof Error ? error.message : String(error ?? '');
-	return /pruned|history unavailable|exceeds the range|too many results/i.test(message);
+	return /pruned|history unavailable|archive requests|exceeds the range|too many results/i.test(message);
 }
 
 interface GoldToken {
@@ -103,11 +103,21 @@ export function VaultHistory() {
 						<Skeleton className="h-10 w-full rounded-lg" />
 					</div>
 				) : history.isError ? (
-					<p role="alert" className="text-sm text-destructive">
-						{historyUnavailable(history.error)
-							? 'This RPC endpoint does not keep event history back to the deployment, so the feed cannot be read from it. The rest of the page is unaffected; an endpoint with archive logs fixes the feed.'
-							: "Could not load this wallet's history from the RPC. It will retry shortly."}
-					</p>
+					<div className="text-sm">
+						<p role="alert" className="text-destructive">
+							{historyUnavailable(history.error)
+								? 'This RPC endpoint does not keep event history back to the deployment, so the feed cannot be read from it. The rest of the page is unaffected; an endpoint with archive logs fixes the feed.'
+								: "Could not load this wallet's history. It will retry shortly."}
+						</p>
+						<a
+							className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-2 hover:text-foreground"
+							href={explorerAddressUrl(TARGET_CHAIN_ID, address)}
+							target="_blank"
+							rel="noreferrer"
+						>
+							See this wallet on Etherscan
+						</a>
+					</div>
 				) : !history.data || history.data.length === 0 ? (
 					<p className="text-sm text-muted-foreground">No activity yet for this wallet.</p>
 				) : (

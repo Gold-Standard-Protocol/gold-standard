@@ -78,6 +78,12 @@ describe('createHistoryScanner', () => {
 		expect(chain.getLogs).toEqual([[lastHead - RESCAN_DEPTH + 1n, lastHead + 2n]]);
 	});
 
+	it('asks for windows as wide as the endpoint accepts', async () => {
+		const { chain, client } = fakeChain(DEPLOY + 3n * LOG_CHUNK);
+		await createHistoryScanner().scan(client, { ...target, chunk: 1_000_000n });
+		expect(chain.getLogs).toEqual([[DEPLOY, DEPLOY + 3n * LOG_CHUNK]]);
+	});
+
 	it('keeps what earlier scans found and adds what the new blocks hold, newest first', async () => {
 		const { chain, client } = fakeChain(DEPLOY + 500n);
 		chain.logs = [log('CollateralDeposited', DEPLOY + 10n, uint(5n))];

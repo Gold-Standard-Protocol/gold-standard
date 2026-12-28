@@ -1,6 +1,6 @@
 import { blockRanges, mergeHistory, runLimited, toHistoryItems, type RawLog, type VaultHistoryItem } from './vaultHistory';
 
-/** publicnode rejects eth_getLogs spans above 50,000 blocks; stay under it. */
+/** The default eth_getLogs window: many public RPCs reject spans above 50,000 blocks. */
 export const LOG_CHUNK = 49_999n;
 /** How many entries to show; also bounds the block-header fetches for timestamps. */
 export const MAX_ITEMS = 50;
@@ -32,6 +32,8 @@ export interface HistoryScanTarget {
 	user: `0x${string}`;
 	/** Where the first scan starts: the deployment block. */
 	fromBlock: bigint;
+	/** Blocks per eth_getLogs request; LOG_CHUNK when the endpoint's own limit is not known. */
+	chunk?: bigint;
 }
 
 interface ScanState {
@@ -70,7 +72,7 @@ export function createHistoryScanner() {
 			const previous = scans.get(target.key);
 			const resumeFrom = previous && previous.scannedTo >= RESCAN_DEPTH ? previous.scannedTo - RESCAN_DEPTH + 1n : 0n;
 			const scanFrom = previous && resumeFrom > target.fromBlock ? resumeFrom : target.fromBlock;
-			const allChunks = blockRanges(scanFrom, latest, LOG_CHUNK);
+			const allChunks = blockRanges(scanFrom, latest, target.chunk ?? LOG_CHUNK);
 			// A gap wider than one load can walk is a fresh start: only the newest chunks are read,
 			// and the cached items would leave a hole between them and the head.
 			const kept = previous && allChunks.length <= MAX_CHUNKS ? previous.items : [];
