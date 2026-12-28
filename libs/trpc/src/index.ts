@@ -40,6 +40,7 @@ export {
   REFERRAL_BIND_PER_CLIENT_PER_HOUR,
   REFERRAL_BIND_PER_SITE_PER_HOUR,
 } from './lib/points/limits';
+export type { VaultHistoryResponse } from './lib/history/reader';
 /** The points program has no switch of its own: it is on whenever the usage ledger is. */
 export { isLedgerOn as isPointsProgramOn } from './lib/ledger/env';
 export type {

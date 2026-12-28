@@ -25,6 +25,7 @@ const indexerEnvSchema = z.object({
   SEPOLIA_RPC_URL: z.string().url().optional(),
   GOLD_VAULT_ADDRESS: z.string().regex(EVM_ADDRESS_PATTERN).optional(),
   GOLD_VAULT_DEPLOY_BLOCK: z.coerce.bigint().nonnegative().optional(),
+  GOLD_RESERVE_ADDRESS: z.string().regex(EVM_ADDRESS_PATTERN).optional(),
   INDEXER_CHAIN_ID: z.coerce
     .number()
     .pipe(z.union([z.literal(1), z.literal(11155111)]))
@@ -51,6 +52,8 @@ export interface IndexerConfig {
   rpcUrl: string;
   goldVaultAddress: Address;
   deployBlock: bigint;
+  /** GOLD_RESERVE_ADDRESS: the reserve whose swaps the vault history also holds. Absent, it holds none. */
+  goldReserveAddress?: Address;
   /** Chain the RPC URL and vault address belong to; scopes the cache keys. */
   chainId: number;
   /** Blocks behind the head the scan stops at, and re-reads behind the cursor. */
@@ -84,6 +87,7 @@ export const parseIndexerConfig = (
     SEPOLIA_RPC_URL: emptyToUndefined(env['SEPOLIA_RPC_URL']),
     GOLD_VAULT_ADDRESS: emptyToUndefined(env['GOLD_VAULT_ADDRESS']),
     GOLD_VAULT_DEPLOY_BLOCK: emptyToUndefined(env['GOLD_VAULT_DEPLOY_BLOCK']),
+    GOLD_RESERVE_ADDRESS: emptyToUndefined(env['GOLD_RESERVE_ADDRESS']),
     INDEXER_CHAIN_ID: emptyToUndefined(env['INDEXER_CHAIN_ID']),
     INDEXER_CONFIRMATIONS: emptyToUndefined(env['INDEXER_CONFIRMATIONS']),
     INDEXER_MAX_BLOCK_RANGE: emptyToUndefined(env['INDEXER_MAX_BLOCK_RANGE']),
@@ -101,6 +105,7 @@ export const parseIndexerConfig = (
     SEPOLIA_RPC_URL,
     GOLD_VAULT_ADDRESS,
     GOLD_VAULT_DEPLOY_BLOCK,
+    GOLD_RESERVE_ADDRESS,
     INDEXER_CHAIN_ID,
     INDEXER_CONFIRMATIONS,
     INDEXER_MAX_BLOCK_RANGE,
@@ -137,6 +142,7 @@ export const parseIndexerConfig = (
       chainId: INDEXER_CHAIN_ID ?? SEPOLIA_CHAIN_ID,
       confirmations: INDEXER_CONFIRMATIONS ?? DEFAULT_INDEXER_CONFIRMATIONS,
       // Absent, not undefined, when unset: the configuration is then exactly what it was.
+      ...(GOLD_RESERVE_ADDRESS === undefined ? {} : { goldReserveAddress: getAddress(GOLD_RESERVE_ADDRESS) }),
       ...(INDEXER_MAX_BLOCK_RANGE === undefined ? {} : { maxBlockRange: BigInt(INDEXER_MAX_BLOCK_RANGE) }),
     },
   };

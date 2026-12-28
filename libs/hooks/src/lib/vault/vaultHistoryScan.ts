@@ -34,14 +34,28 @@ export interface HistoryScanTarget {
 	fromBlock: bigint;
 	/** Blocks per eth_getLogs request; LOG_CHUNK when the endpoint's own limit is not known. */
 	chunk?: bigint;
+	/** Refuse a scan of more blocks than this with a HistoryGapError, before any log is asked for. */
+	maxSpan?: bigint;
 }
 
-interface ScanState {
-	/** Highest block the cached items cover. */
+/** What the scan would have to read is more than the endpoint was allowed to be asked for. */
+export class HistoryGapError extends Error {
+	constructor(span: bigint) {
+		super(`The history is ${span} blocks behind the chain, too many to read from this endpoint.`);
+		this.name = 'HistoryGapError';
+	}
+}
+
+/** A wallet's history up to one block, read from somewhere other than the chain. */
+export interface HeldHistory {
+	/** Every event up to and including this block is in `items`, or older than all of a capped list. */
 	scannedTo: bigint;
-	/** Every decoded item so far, newest first, untrimmed so a later liquidation can name its collateral. */
+	/** Newest first. */
 	items: VaultHistoryItem[];
 }
+
+/** What a scan leaves: every decoded item so far, untrimmed so a later liquidation can name its collateral. */
+type ScanState = HeldHistory;
 
 /**
  * A vault history scanner with its own caches. The
@@ -67,11 +81,29 @@ export function createHistoryScanner() {
 	};
 
 	return {
+		/** True once a scan of this feed has finished or a history was adopted for it. */
+		holds: (key: string): boolean => scans.has(key),
+
+		/**
+		 * Takes over a history read elsewhere, unless the one held already reaches as far. The
+		 * next scan re-reads RESCAN_DEPTH blocks below its end from the chain, as after any scan.
+		 */
+		adopt(target: Pick<HistoryScanTarget, 'key' | 'chainId'>, held: HeldHistory): void {
+			const current = scans.get(target.key);
+			if (current && current.scannedTo >= held.scannedTo) return;
+			scans.set(target.key, held);
+			for (const { blockNumber, timestamp } of held.items) {
+				if (timestamp !== undefined) timestamps.set(`${target.chainId}:${blockNumber}`, timestamp);
+			}
+		},
+
 		async scan(client: HistoryClient, target: HistoryScanTarget): Promise<VaultHistoryItem[]> {
 			const latest = await client.getBlockNumber();
 			const previous = scans.get(target.key);
 			const resumeFrom = previous && previous.scannedTo >= RESCAN_DEPTH ? previous.scannedTo - RESCAN_DEPTH + 1n : 0n;
 			const scanFrom = previous && resumeFrom > target.fromBlock ? resumeFrom : target.fromBlock;
+			const span = latest - scanFrom + 1n;
+			if (target.maxSpan !== undefined && span > target.maxSpan) throw new HistoryGapError(span);
 			const allChunks = blockRanges(scanFrom, latest, target.chunk ?? LOG_CHUNK);
 			// A gap wider than one load can walk is a fresh start: only the newest chunks are read,
 			// and the cached items would leave a hole between them and the head.
@@ -84,7 +116,7 @@ export function createHistoryScanner() {
 					LOG_CONCURRENCY
 				)
 			).flat();
-			const items = mergeHistory(kept, toHistoryItems(raw, target.user), scanFrom);
+			const items = mergeHistory(kept, toHistoryItems(raw, target.user), scanFrom, latest);
 
 			const current = scans.get(target.key);
 			if (!current || current.scannedTo <= latest) scans.set(target.key, { scannedTo: latest, items });

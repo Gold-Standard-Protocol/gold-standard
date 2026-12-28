@@ -45,7 +45,7 @@ describe('historyReads', () => {
 		const logs = reader(500n, 1n);
 		const page = reader(900n, 77n);
 		const topics = historyTopics(USER);
-		const reads = historyReads({ logs: logs.client, chunk: 10n }, page.client, { address: [VAULT], topics });
+		const reads = historyReads(logs.client, page.client, { address: [VAULT], topics });
 
 		expect(await reads.getBlockNumber()).toBe(500n);
 		await reads.getLogs(16n, 32n);

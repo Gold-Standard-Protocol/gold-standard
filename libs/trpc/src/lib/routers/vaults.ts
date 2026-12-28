@@ -1,4 +1,7 @@
 import { getCacheHandle } from '../config/cacheManager';
+import { readVaultHistory } from '../history/reader';
+import type { VaultHistoryResponse } from '../history/reader';
+import { getHistoryRuntime } from '../history/runtime';
 import { createIndexerCacheStore } from '../indexer/cacheStore';
 import { initVaultIndexWorker, scheduleVaultIndex } from '../indexer/queue';
 import {
@@ -12,7 +15,7 @@ import {
   vaultOwnersTruncatedKey,
 } from '../indexer/vaultOwnerIndexer';
 import { publicProcedure, router } from '../trpc';
-import { vaultOwnersSchema } from '../validators/vaults';
+import { vaultHistorySchema, vaultOwnersSchema } from '../validators/vaults';
 
 /**
  * 'ok' when the indexer holds a readable set and a cursor for this chain and its last run
@@ -113,6 +116,14 @@ export const vaultsRouter = router({
     .query(
       async ({ input }): Promise<VaultOwnersResponse> =>
         vaultOwners(input.chainId)
+    ),
+
+  /** One wallet's events with the vault and the reserve, up to the block the index has reached. */
+  history: publicProcedure
+    .input(vaultHistorySchema)
+    .query(
+      async ({ input }): Promise<VaultHistoryResponse> =>
+        readVaultHistory(getHistoryRuntime(), input.chainId, input.address)
     ),
 });
 

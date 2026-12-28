@@ -40,11 +40,11 @@ export function historySource(chainId: number, page: ChainReader): HistorySource
  * because an endpoint refuses a range that ends above its own head. Block times come from the
  * page's client, which batches them.
  */
-export function historyReads(source: HistorySource, page: ChainReader, filter: { address: Address[]; topics: [Hex[], Hex] }): HistoryClient {
+export function historyReads(logs: ChainReader, page: ChainReader, filter: { address: Address[]; topics: [Hex[], Hex] }): HistoryClient {
 	return {
-		getBlockNumber: () => source.logs.getBlockNumber({ cacheTime: 0 }),
+		getBlockNumber: () => logs.getBlockNumber({ cacheTime: 0 }),
 		getLogs: async (from, to) =>
-			(await source.logs.request({
+			(await logs.request({
 				method: 'eth_getLogs',
 				params: [{ ...filter, fromBlock: numberToHex(from), toBlock: numberToHex(to) }],
 			})) as RawLog[],

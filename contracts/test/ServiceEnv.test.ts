@@ -52,6 +52,7 @@ describe("Service environment blocks (scripts/print-service-env.ts)", function (
     expect(api.INDEXER_CONFIRMATIONS).to.equal("6");
     expect(api.GOLD_VAULT_ADDRESS).to.equal(addr(4));
     expect(api.GOLD_VAULT_DEPLOY_BLOCK).to.equal("23456789");
+    expect(api.GOLD_RESERVE_ADDRESS).to.equal(entries(serviceEnv(snapshot).dapp).VITE_STABILITY_RESERVE_ADDRESS);
     expect(api.SEPOLIA_RPC_URL).to.include("mainnet RPC");
     expect(api.REDIS_NAMESPACE).to.equal("gsusd-mainnet");
     expect(api.REDIS_URL).to.equal("redis://127.0.0.1:6379");

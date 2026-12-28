@@ -1076,17 +1076,27 @@ except `.well-known` and serves `/.well-known/security.txt`. The tRPC surface an
 429 and the CORS headers for an allowed origin, so a browser sees the refusal rather than an
 opaque failure.
 
-**An RPC plan with a narrow log window.** The owner index and the ledger index read event
-logs with `eth_getLogs`, by default 10,000 blocks at a time, and halve a window the provider
-refuses down to 100 blocks. A plan that allows fewer than 100 blocks a query would refuse
-every window, so name its cap in the API block: `INDEXER_MAX_BLOCK_RANGE=10` on a plan that
-allows ten. Mainnet makes five blocks a minute and both indexes run every minute, so in step
-with the chain a run needs one or two ten-block queries. Catching up is what costs: a ten
-block window reads 30 queries for an hour of chain, the ledger index reads at most 50
-windows a run, and a rebuild from the deploy block weeks after launch is tens of thousands
-of queries. Point the API at an endpoint with a wide window for a rebuild, then switch back.
-The dapp reads a vault's history from the visitor's browser through the browser endpoints,
-which need a wide window whatever this is set to.
+**An RPC plan with a narrow log window.** The owner index, the vault history index and the
+ledger index read event logs with `eth_getLogs`, by default 10,000 blocks at a time, and
+halve a window the provider refuses down to 100 blocks. A plan that allows fewer than 100
+blocks a query would refuse every window, so name its cap in the API block:
+`INDEXER_MAX_BLOCK_RANGE=10` on a plan that allows ten. Mainnet makes five blocks a minute
+and all three run every minute, so in step with the chain a run needs one or two ten-block
+queries for each index. Catching up is what costs: a ten block window reads 30 queries for
+an hour of chain, the ledger index reads at most 50 windows a run and the vault history
+index at most 300, and a rebuild from the deploy block weeks after launch is tens of
+thousands of queries. Point the API at an endpoint with a wide window for a rebuild, then
+switch back.
+
+**The activity feed on the vault page.** The API keeps every wallet's vault and reserve events
+in Redis as they are mined and answers `vaultsRouter.history`, a read of one wallet's events
+and of the block they are complete up to. The dapp takes the past from there and reads the
+last 900 blocks or fewer through the browser endpoints, so a confirmed transaction shows at
+once. When the API is down, follows other contracts than the build or is more than about
+three hours behind, the browser reads the whole history from `HISTORY_RPC_URLS`
+(`libs/constants/src/lib/rpcUrls.ts`), a public endpoint that keeps it. The index starts by
+itself on the first run after `GOLD_VAULT_ADDRESS`, `GOLD_RESERVE_ADDRESS` or
+`GOLD_VAULT_DEPLOY_BLOCK` changes, and everything in it can be read from the chain again.
 
 ### 4.7 The keeper server
 

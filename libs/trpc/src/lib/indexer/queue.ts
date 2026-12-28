@@ -6,6 +6,10 @@ import { getCacheHandle } from '../config/cacheManager';
 import { QUEUE_PREFIX, redisConfig } from '../config/redisConfig';
 import { reportErrorsOnce } from '../config/redisErrors';
 import { resetSchedule } from '../bullmq/schedule';
+import { HISTORY_EVENTS } from '../history/entry';
+import { indexVaultHistory } from '../history/indexer';
+import type { HistoryLogClient } from '../history/indexer';
+import { getHistoryRuntime } from '../history/runtime';
 import { onShutdown } from '../shutdown';
 import { createIndexerCacheStore } from './cacheStore';
 import { createChainCheck } from './chainCheck';
@@ -31,6 +35,7 @@ const createConnection = (label: string): IORedis => {
 
 interface IndexerRpc {
   logClient: VaultLogClient;
+  historyClient: HistoryLogClient;
   /** True once the endpoint has said it serves the configured chain. */
   servesConfiguredChain: () => Promise<boolean>;
 }
@@ -44,6 +49,11 @@ const buildIndexerRpc = (rpcUrl: string, chainId: number): IndexerRpc => {
     logClient: {
       getBlockNumber: () => client.getBlockNumber(),
       getLogs: (args) => client.getLogs(args),
+    },
+    historyClient: {
+      getBlockNumber: () => client.getBlockNumber(),
+      getHistoryLogs: (address, fromBlock, toBlock) => client.getLogs({ address, events: HISTORY_EVENTS, fromBlock, toBlock }),
+      getBlockTimestamp: async (blockNumber) => Number((await client.getBlock({ blockNumber })).timestamp),
     },
     servesConfiguredChain: createChainCheck(() => client.getChainId(), chainId),
   };
@@ -92,6 +102,8 @@ export const initVaultIndexWorker = (): Worker | undefined => {
         return;
       }
       await indexVaultOwners(rpc.logClient, cacheStore, config);
+      const history = getHistoryRuntime();
+      if (history) await indexVaultHistory(rpc.historyClient, history.store, config);
     },
     {
       connection: createConnection('Vault index worker Redis'),

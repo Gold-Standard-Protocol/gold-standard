@@ -287,6 +287,8 @@ function apiEnv(snap: ServiceEnvSnapshot, chainName: string, siteOrigins: readon
     ["INDEXER_CONFIRMATIONS", "6"],
     ["GOLD_VAULT_ADDRESS", snap.addresses.vault],
     ["GOLD_VAULT_DEPLOY_BLOCK", String(snap.deployBlock)],
+    // The vault page's activity feed takes swaps with the reserve from the API too.
+    ["GOLD_RESERVE_ADDRESS", snap.addresses.reserve],
     ["REDIS_URL", LOCAL_REDIS_URL],
     ["REDIS_NAMESPACE", `gsusd-${chainName}`],
   ]);

@@ -284,10 +284,11 @@ export function App() {
       // The API refuses a batch of more than 20 calls (MAX_BATCH_SIZE in
       // apps/api/src/rateLimiter.ts) with a 400 for every call in it. The dapp's tRPC calls
       // today are prices.prices under two fixed inputs (useGoldPrice, useGoldPrices),
-      // vaults.owners and, on the points page of a build that has it,
+      // vaults.owners, vaults.history (asked for by useVaultHistory's own query on the vault page)
+      // and, on the points page of a build that has it,
       // pointsRouter.leaderboard, pointsRouter.account and ledgerRouter.status, with
       // pointsRouter.bindReferral on a click, and React Query dedupes equal keys, so a batch
-      // holds seven calls at most. The installed
+      // holds eight calls at most. The installed
       // @trpc/client (11.0.0-rc.566) has no maxItems on httpBatchLink; it arrives in 11.0.0,
       // and an upgrade should set maxItems: 20 here. Until then, a new query family or a
       // per-token input must keep the count of distinct keys in one render under 20.

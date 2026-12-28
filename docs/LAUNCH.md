@@ -338,6 +338,7 @@ npx hardhat run scripts/print-service-env.ts --network sepolia
 | `SEPOLIA_RPC_URL` | Sepolia RPC endpoint |
 | `GOLD_VAULT_ADDRESS` | GoldVault from `deployments/sepolia.json` |
 | `GOLD_VAULT_DEPLOY_BLOCK` | Block number of the GoldVault deploy transaction |
+| `GOLD_RESERVE_ADDRESS` | GoldStabilityReserve from `deployments/sepolia.json` (the `reserve` key). The API's vault history then holds swaps with the reserve. Without it a dapp build that names a reserve ignores that history and reads the chain |
 | `INDEXER_CHAIN_ID` | Optional; defaults to `11155111` |
 | `INDEXER_CONFIRMATIONS` | Optional; defaults to `6`. Blocks behind the head the owner scan stops at, and re-reads behind its cursor each run |
 | `INDEXER_MAX_BLOCK_RANGE` | Optional. The widest `eth_getLogs` window the owner scan and the usage ledger index ask for, from 1 to 10000. Unset, they start at 10,000 blocks and halve a window the provider refuses. Set it to the provider's cap where the cap is low (10 on a plan that allows ten blocks a query) |
@@ -788,6 +789,7 @@ builds and separate deployments.
 | `SEPOLIA_RPC_URL` | A mainnet RPC endpoint. Historical name: this is the RPC for whichever chain `INDEXER_CHAIN_ID` selects, NOT necessarily Sepolia (see below) |
 | `GOLD_VAULT_ADDRESS` | GoldVault from `deployments/mainnet.json` |
 | `GOLD_VAULT_DEPLOY_BLOCK` | Block number of the mainnet GoldVault deploy transaction |
+| `GOLD_RESERVE_ADDRESS` | GoldStabilityReserve from `deployments/mainnet.json` (the `reserve` key), for the vault history |
 | `INDEXER_CHAIN_ID` | `1` |
 | `INDEXER_CONFIRMATIONS` | `6` |
 | `TRUST_PROXY_HOPS` | The exact hop count of the production ingress (`1` behind one load balancer); an integer from 0 to 16 |

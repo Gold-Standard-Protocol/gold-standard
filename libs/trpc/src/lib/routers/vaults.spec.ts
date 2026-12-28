@@ -12,6 +12,10 @@ jest.mock('../indexer/queue', () => ({
   scheduleVaultIndex: jest.fn(async () => undefined),
 }));
 
+const history = jest.fn();
+jest.mock('../history/runtime', () => ({ getHistoryRuntime: () => history() }));
+
+import { createMemoryHistoryStore, testHistoryConfig } from '../history/testSupport';
 import {
   MAX_STORED_OWNERS,
   VAULT_OWNERS_STALE_AFTER_MS,
@@ -166,5 +170,27 @@ describe('vaultsRouter.owners', () => {
     const result = await owners();
     expect(result.status).toBe('ok');
     expect(result.owners).toHaveLength(1);
+  });
+});
+
+describe('vaultsRouter.history', () => {
+  const caller = vaultsRouter.createCaller({});
+  const entry = { kind: 'mint', amount: '9', token: null, goldAmount: null, txHash: `0x${'a'.repeat(64)}`, block: 1_200, logIndex: 1, timestamp: 1_795_778_147 } as const;
+
+  it('answers for the wallet asked about, in any case, and for no other', async () => {
+    const runtime = { config: testHistoryConfig({ chainId: CHAIN }), store: createMemoryHistoryStore() };
+    await runtime.store.commit(1_994n, [{ owner: OWNER, entry }]);
+    history.mockReturnValue(runtime);
+    expect(await caller.history({ chainId: CHAIN, address: `0x${OWNER.slice(2).toUpperCase()}` })).toMatchObject({ status: 'ok', entries: [entry] });
+    expect(await caller.history({ chainId: CHAIN, address: `0x${'b'.repeat(40)}` })).toMatchObject({ status: 'ok', entries: [] });
+  });
+
+  it('is unavailable while the indexer is off', async () => {
+    history.mockReturnValue(undefined);
+    expect(await caller.history({ chainId: CHAIN, address: OWNER })).toEqual({ status: 'unavailable' });
+  });
+
+  it.each(['', '0x12', `${OWNER}00`])('refuses %p as an address', async (address) => {
+    await expect(caller.history({ chainId: CHAIN, address })).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 });

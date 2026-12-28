@@ -81,6 +81,15 @@ describe('parseIndexerConfig', () => {
     expect(full.ok && full.config.maxBlockRange).toBe(10_000n);
   });
 
+  it('follows a reserve only when GOLD_RESERVE_ADDRESS names one', () => {
+    const reserve = '0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512';
+    const unset = parseIndexerConfig({ ...VALID_ENV, GOLD_RESERVE_ADDRESS: ' ' });
+    expect(unset.ok && 'goldReserveAddress' in unset.config).toBe(false);
+    const set = parseIndexerConfig({ ...VALID_ENV, GOLD_RESERVE_ADDRESS: reserve.toLowerCase() });
+    expect(set.ok && set.config.goldReserveAddress).toBe(reserve);
+    expect(parseIndexerConfig({ ...VALID_ENV, GOLD_RESERVE_ADDRESS: '0x12' }).ok).toBe(false);
+  });
+
   it('refuses an INDEXER_MAX_BLOCK_RANGE of zero, a fraction, a word or more than 10,000', () => {
     for (const value of ['0', '-3', '2.5', 'ten', '10001']) {
       expect(parseIndexerConfig({ ...VALID_ENV, INDEXER_MAX_BLOCK_RANGE: value }).ok).toBe(false);

@@ -127,6 +127,28 @@ describe('createHistoryScanner', () => {
 		expect(liquidation).toMatchObject({ kind: 'liquidated', token: XAUT, goldAmount: 500_000n });
 	});
 
+	// The API's index can be ahead of the page's own endpoint for a few seconds.
+	it('keeps an adopted event the endpoint has not reached yet, and drops one it no longer has', async () => {
+		const { chain, client } = fakeChain(DEPLOY + 490n);
+		chain.logs = [log('DebtMinted', DEPLOY + 470n, uint(1n))];
+		const scanner = createHistoryScanner();
+		const [found] = await scanner.scan(client, target);
+		const at = (block: bigint) => ({ ...found, blockNumber: block, timestamp: 7 });
+		scanner.adopt(target, { scannedTo: DEPLOY + 500n, items: [at(DEPLOY + 495n), at(DEPLOY + 480n), at(DEPLOY + 470n)] });
+		const items = await scanner.scan(client, target);
+		expect(items.map((item) => item.blockNumber)).toEqual([DEPLOY + 495n, DEPLOY + 470n]);
+	});
+
+	it('does not adopt a history that ends before the one it holds', async () => {
+		const { client } = fakeChain(DEPLOY + 500n);
+		const scanner = createHistoryScanner();
+		expect(scanner.holds(target.key)).toBe(false);
+		await scanner.scan(client, target);
+		expect(scanner.holds(target.key)).toBe(true);
+		scanner.adopt(target, { scannedTo: DEPLOY + 499n, items: [{ kind: 'mint', amount: 1n, token: undefined, goldAmount: undefined, txHash: `0x${'2'.repeat(64)}`, blockNumber: DEPLOY + 1n, logIndex: 0, timestamp: 7 }] });
+		expect(await scanner.scan(client, target)).toEqual([]);
+	});
+
 	it('fetches each block header once, however often the feed is read', async () => {
 		const { chain, client } = fakeChain(DEPLOY + 500n);
 		chain.logs = [log('CollateralDeposited', DEPLOY + 10n, uint(5n)), log('DebtMinted', DEPLOY + 20n, uint(1n))];

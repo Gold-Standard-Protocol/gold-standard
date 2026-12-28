@@ -114,14 +114,16 @@ function newestFirst(items: VaultHistoryItem[]): VaultHistoryItem[] {
  * Folds a fresh scan of [rescanFrom, head] into the items already held, newest first. The
  * held items inside that window are dropped, because the fresh scan read it again and a
  * reorg may have removed or moved them. A liquidation in the fresh scan whose deposit is
- * older than the window takes its collateral from the held items.
+ * older than the window takes its collateral from the held items. Held items above the head stay:
+ * the endpoint that answered this scan has not reached them yet, so it cannot say they are gone.
  */
 export function mergeHistory(
 	held: readonly VaultHistoryItem[],
 	fresh: readonly VaultHistoryItem[],
-	rescanFrom: bigint
+	rescanFrom: bigint,
+	head: bigint
 ): VaultHistoryItem[] {
-	const settled = held.filter(item => item.blockNumber < rescanFrom);
+	const settled = held.filter(item => item.blockNumber < rescanFrom || item.blockNumber > head);
 	return newestFirst(attributeLiquidations([...settled, ...fresh]));
 }
 

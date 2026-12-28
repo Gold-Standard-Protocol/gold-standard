@@ -4,6 +4,8 @@ const closes: string[] = [];
 let processor: (() => Promise<void>) | undefined;
 let servedChainId = 11155111;
 const indexVaultOwners = jest.fn(async () => undefined);
+const indexVaultHistory = jest.fn<Promise<undefined>, unknown[]>(async () => undefined);
+const historyStore = {};
 
 jest.mock('bullmq', () => ({
   Queue: jest.fn().mockImplementation(() => ({
@@ -38,6 +40,8 @@ jest.mock('./vaultOwnerIndexer', () => ({
   ...jest.requireActual('./vaultOwnerIndexer'),
   indexVaultOwners: () => indexVaultOwners(),
 }));
+jest.mock('../history/indexer', () => ({ indexVaultHistory: (...args: unknown[]) => indexVaultHistory(...args) }));
+jest.mock('../history/runtime', () => ({ getHistoryRuntime: () => ({ store: historyStore }) }));
 jest.mock('./config', () => ({
   getIndexerConfig: () => ({
     rpcUrl: 'https://sepolia.example.org/rpc',
@@ -79,11 +83,14 @@ describe('vault index worker chain check', () => {
     servedChainId = 1;
     await processor?.();
     expect(indexVaultOwners).not.toHaveBeenCalled();
+    expect(indexVaultHistory).not.toHaveBeenCalled();
     expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('serves chain 1'));
 
     servedChainId = 11155111;
     await processor?.();
     expect(indexVaultOwners).toHaveBeenCalledTimes(1);
+    expect(indexVaultHistory).toHaveBeenCalledTimes(1);
+    expect(indexVaultHistory.mock.calls[0]?.[1]).toBe(historyStore);
     consoleError.mockRestore();
   });
 });

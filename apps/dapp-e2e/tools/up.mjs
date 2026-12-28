@@ -176,6 +176,7 @@ async function startApi(snap) {
 			INDEXER_CONFIRMATIONS: '0',
 			GOLD_VAULT_ADDRESS: snap.addresses.vault,
 			GOLD_VAULT_DEPLOY_BLOCK: String(snap.deployBlock ?? 0),
+			GOLD_RESERVE_ADDRESS: snap.addresses.reserve,
 			// The usage ledger is on in this suite. It records from an hour before the run, so the
 			// vault and pool specs leave usage on it, and it reads the chain at zero confirmations
 			// for the same reason the owner indexer does. The seeded Uniswap pool pairs GSUSD with
